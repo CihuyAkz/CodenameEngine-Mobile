@@ -1,0 +1,146 @@
+name: Patch Executor
+
+on:
+  workflow_dispatch:
+    inputs:
+      code_patch:
+        description: "Paste Unified Diff Patch (small patches)"
+        required: false
+        type: string
+
+      patch_file:
+        description: "Repository path to a .patch file (large patches)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: patch-executor
+  cancel-in-progress: false
+
+env:
+  # true hanya jika secret PATCH_TOKEN (PAT dengan scope "repo" + "workflow") sudah dibuat.
+  # GITHUB_TOKEN bawaan DITOLAK GitHub saat push yang mengubah .github/workflows/*.
+  HAS_PAT: ${{ secrets.PATCH_TOKEN != '' }}
+
+jobs:
+  apply-patch:
+    name: Apply Code Patch
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.PATCH_TOKEN || github.token }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Save Patch Input
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          event = json.loads(
+              Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")
+          )
+
+          inputs = event.get("inputs", {})
+          inline_patch = inputs.get("code_patch", "")
+          patch_file = inputs.get("patch_file", "").strip()
+
+          if bool(inline_patch.strip()) == bool(patch_file):
+              raise SystemExit(
+                  "Provide either Code Patch or Patch File, not both."
+              )
+
+          if patch_file:
+              workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+              source = (workspace / patch_file).resolve()
+
+              if workspace not in source.parents:
+                  raise SystemExit("Patch file must be inside the repository.")
+
+              if not source.is_file():
+                  raise SystemExit(f"Patch file not found: {patch_file}")
+
+              patch_bytes = source.read_bytes()
+          else:
+              patch_bytes = inline_patch.encode("utf-8")
+
+          if not patch_bytes.strip():
+              raise SystemExit("Patch is empty.")
+
+          # Patch wajib diakhiri newline, kalau tidak git apply melapor "corrupt patch"
+          if not patch_bytes.endswith(b"\n"):
+              patch_bytes += b"\n"
+
+          target = Path(os.environ["RUNNER_TEMP"]) / "input.patch"
+          target.write_bytes(patch_bytes)
+
+          print(f"Patch loaded: {len(patch_bytes)} bytes")
+          PY
+
+      - name: Check Workflow File Changes
+        run: |
+          if grep -qE '^diff --git a/\.github/workflows/' "$RUNNER_TEMP/input.patch"; then
+            if [ "$HAS_PAT" = "true" ]; then
+              echo "Patch menyentuh .github/workflows/ -> push memakai PATCH_TOKEN."
+            else
+              echo "::warning::Patch menyentuh .github/workflows/ tetapi secret PATCH_TOKEN belum ada. Bagian workflow DILEWATI (GITHUB_TOKEN tidak boleh mengubah workflow). Buat PAT (scope repo + workflow) dan simpan sebagai secret PATCH_TOKEN untuk mengaktifkannya."
+            fi
+          fi
+
+      - name: Validate Patch
+        run: |
+          EXCLUDE=()
+          if [ "$HAS_PAT" != "true" ]; then EXCLUDE=(--exclude='.github/workflows/*'); fi
+          git apply "${EXCLUDE[@]}" --check "$RUNNER_TEMP/input.patch"
+
+      - name: Apply Patch
+        run: |
+          EXCLUDE=()
+          if [ "$HAS_PAT" != "true" ]; then EXCLUDE=(--exclude='.github/workflows/*'); fi
+          git apply "${EXCLUDE[@]}" "$RUNNER_TEMP/input.patch"
+
+      - name: Check Changes
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes detected."
+            exit 1
+          fi
+
+      - name: Commit Changes
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 1
+          git commit -m "Apply code patch via GitHub Actions"
+
+      - name: Push Changes
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "branch" ]; then
+            echo "Please select a branch."
+            exit 1
+          fi
+
+          # Coba beberapa kali kalau branch sempat berubah (mis. push dari build lain)
+          for i in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME" \
+              && git push origin "HEAD:${GITHUB_REF_NAME}" \
+              && exit 0
+            echo "Push attempt $i failed, retrying..."
+            sleep 3
+          done
+          exit 1
+
+      - name: Success
+        run: |
+          echo "Patch successfully applied and pushed!"
