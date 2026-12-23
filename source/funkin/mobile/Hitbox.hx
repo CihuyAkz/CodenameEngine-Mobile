@@ -49,7 +49,8 @@ class Hitbox extends FlxBasic
 	public static var SPACE_WIDTH:Float = 0.5;
 	public static var SPACE_HEIGHT:Float = 0.5;
 	public static var SPACE_ALPHA:Float = 0.05;
-	public static var SPACE_PRESSED_ALPHA:Float = 0.15;
+	// Space area glows at this fraction of Options.hitboxPressedAlpha, since it covers the middle of the screen
+	public static var SPACE_PRESSED_RATIO:Float = 0.5;
 
 	public var extraKey:Int = -1;
 
@@ -402,7 +403,7 @@ class Hitbox extends FlxBasic
 		{
 			var down = pressedLanes[i];
 			// Resting: only the top/bottom bars. Pressed: only the lane glow.
-			laneGlows[i].alpha = down ? LANE_ALPHA : LANE_HIDDEN_ALPHA;
+			laneGlows[i].alpha = down ? funkin.options.Options.hitboxPressedAlpha : LANE_HIDDEN_ALPHA;
 			laneBars[i].alpha = down ? LANE_HIDDEN_ALPHA : LANE_ALPHA;
 			for (sprite in [laneGlows[i], laneBars[i]])
 			{
@@ -413,7 +414,7 @@ class Hitbox extends FlxBasic
 
 		if (extraGlow != null)
 		{
-			extraGlow.alpha = virtualKeyDown ? LANE_ALPHA : LANE_HIDDEN_ALPHA;
+			extraGlow.alpha = virtualKeyDown ? funkin.options.Options.hitboxPressedAlpha : LANE_HIDDEN_ALPHA;
 			extraBar.alpha = virtualKeyDown ? LANE_HIDDEN_ALPHA : LANE_ALPHA;
 			for (sprite in [extraGlow, extraBar])
 			{
@@ -436,7 +437,7 @@ class Hitbox extends FlxBasic
 			spaceArea = makeLaneSprite(FlxG.width * SPACE_X, toGraphic(shape, width, height));
 			spaceArea.y = FlxG.height * SPACE_Y;
 		}
-		spaceArea.alpha = virtualKeyDown ? SPACE_PRESSED_ALPHA : SPACE_ALPHA;
+		spaceArea.alpha = virtualKeyDown ? funkin.options.Options.hitboxPressedAlpha * SPACE_PRESSED_RATIO : SPACE_ALPHA;
 		spaceArea.cameras = cameras;
 		spaceArea.draw();
 	}

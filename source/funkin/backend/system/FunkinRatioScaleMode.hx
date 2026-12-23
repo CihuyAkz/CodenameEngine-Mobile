@@ -82,7 +82,7 @@ class FunkinRatioScaleMode extends RatioScaleMode {
 		return camera.x == 0 && camera.y == 0 && ((camera.width == oldWidth && camera.height == oldHeight) || (camera.width == FlxG.initialWidth && camera.height == FlxG.initialHeight));
 
 	public static inline function isFullScreenStyle():Bool
-		return #if mobile true #else false #end;
+		return #if mobile funkin.options.Options.mobileFullscreen #else false #end;
 
 	public static function refresh() {
 		@:privateAccess

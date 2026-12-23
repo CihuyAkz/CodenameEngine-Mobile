@@ -190,6 +190,10 @@
 		<str id="mobileScheme-desc">Touch layout used in songs. Arrows: tap near the notes. Lanes: tap one of four full-height lanes (applies from the next song).</str>
 		<str id="mobileExtraKey-name">Dodge Button</str>
 		<str id="mobileExtraKey-desc">Lanes: a bottom bar that acts as the chosen key. Arrows: a large see-through area in the middle of the screen that always presses Space.</str>
+		<str id="hitboxPressedAlpha-name">Pressed Alpha</str>
+		<str id="hitboxPressedAlpha-desc">Opacity of the hitbox while it is pressed (Lanes and Dodge Button). 0 hides the glow.</str>
+		<str id="mobileFullscreen-name">Fullscreen</str>
+		<str id="mobileFullscreen-desc">Fills the whole screen. Turn off to keep the original 16:9 view with black bars.</str>
 		<str id="hapticsIntensity-name">Haptics Intensity</str>
 		<str id="hapticsIntensity-desc">How strong the vibration is, from 0.1 to 5.0. Above 1.0 the vibration also lasts longer. Some devices only support one strength.</str>
 	</group>

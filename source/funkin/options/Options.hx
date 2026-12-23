@@ -43,6 +43,8 @@ class Options
 	public static var hapticsIntensity:Float = 1;
 	public static var mobileScheme:String = "Arrows";
 	public static var mobileExtraKey:String = "Off";
+	public static var mobileFullscreen:Bool = true;
+	public static var hitboxPressedAlpha:Float = 0.3;
 	public static var antialiasing:Bool = true;
 	public static var volume:Float = 1;
 	public static var volumeMusic:Float = 1;
