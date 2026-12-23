@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
+OPENFL_C3D="$(haxelib libpath openfl)/src/openfl/display3D/Context3D.hx"
+sed -i.bak 's/= bgraExtension = gl\.getExtension/= gl.getExtension/' "$OPENFL_C3D"
+rm -f "$OPENFL_C3D.bak"
+
 LIME_PATH="${1:-$(haxelib libpath lime)}"
 BINDINGS="$LIME_PATH/project/src/bindings/opengl/OpenGLBindings.cpp"
 [ -f "$BINDINGS" ] || BINDINGS="$LIME_PATH/project/src/graphics/opengl/OpenGLBindings.cpp"
