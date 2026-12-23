@@ -4,7 +4,12 @@ import flixel.FlxBasic;
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
+import flixel.graphics.FlxGraphic;
 import flixel.math.FlxPoint;
+import openfl.display.BitmapData;
+import openfl.display.Shape;
+import openfl.events.KeyboardEvent;
+import openfl.geom.Matrix;
 
 class Hitbox extends FlxBasic
 {
@@ -24,7 +29,40 @@ class Hitbox extends FlxBasic
 	public static var OPPONENT_MINI_SCALE:Float = 0.4;
 	public static var OPPONENT_X_OFFSET:Float = 30;
 
+	// Same values as V-Slice's FunkinHitbox "Four Lanes"
+	public static var LANE_COLORS:Array<Int> = [0xC34B9A, 0x00FFFF, 0x12FB06, 0xF9393F];
+	public static var LANE_ALPHA:Float = 0.3;
+	public static var LANE_HIDDEN_ALPHA:Float = 0.00001;
+	public static var LANE_BAR_RATIO:Float = 0.035;
+
 	public var keyCount(default, null):Int = 4;
+	public var lanesMode:Bool = false;
+
+	// Bottom Dodge/Attack bar, same layout as P-Slice's "SINGLE" hitbox
+	public static var EXTRA_COLOR:Int = 0x0066FF;
+	public static var EXTRA_HEIGHT_RATIO:Float = 0.25;
+	public static var virtualKeyDown(default, null):Bool = false;
+
+	// Arrows mode: Space area in the middle of the screen (ratios of the screen size)
+	public static var SPACE_X:Float = 0.25;
+	public static var SPACE_Y:Float = 0.2;
+	public static var SPACE_WIDTH:Float = 0.5;
+	public static var SPACE_HEIGHT:Float = 0.5;
+	public static var SPACE_ALPHA:Float = 0.05;
+	public static var SPACE_PRESSED_ALPHA:Float = 0.15;
+
+	public var extraKey:Int = -1;
+
+	// Touches that started inside the Space area never press an arrow
+	var spaceTouches:Map<Int, Bool> = new Map();
+	var spaceArea:FlxSprite;
+
+	var heldKey:Int = -1;
+	var extraGlow:FlxSprite;
+	var extraBar:FlxSprite;
+
+	var laneGlows:Array<FlxSprite> = [];
+	var laneBars:Array<FlxSprite> = [];
 
 	public var arrowTargets:Void->Array<FlxSprite> = null;
 	public var arrowCamera:FlxCamera = null;
@@ -46,10 +84,78 @@ class Hitbox extends FlxBasic
 		instance = this;
 		setKeyCount(keyCount);
 		FlxG.signals.preUpdate.add(onPreUpdate);
+		FlxG.signals.postUpdate.add(updateExtraKey);
 	}
 
 	public static function isArrowsMode():Bool
-		return #if mobile !ExternalInput.connected #else false #end;
+		return #if mobile !ExternalInput.connected && !isLanesMode() #else false #end;
+
+	public static function isLanesMode():Bool
+		return #if mobile funkin.options.Options.mobileScheme == "Lanes" #else false #end;
+
+	public static function getExtraKey():Int
+	{
+		return switch (funkin.options.Options.mobileExtraKey)
+		{
+			case "Space": 32;
+			case "Shift": 16;
+			case "Z": 90;
+			case "X": 88;
+			default: -1;
+		}
+	}
+
+	function hasExtraZone():Bool
+		return lanesMode && extraKey >= 0;
+
+	function hasSpaceArea():Bool
+		return !lanesMode && extraKey >= 0 && !ExternalInput.connected;
+
+	function inSpaceArea(x:Float, y:Float):Bool
+		return x >= FlxG.width * SPACE_X && x < FlxG.width * (SPACE_X + SPACE_WIDTH)
+			&& y >= FlxG.height * SPACE_Y && y < FlxG.height * (SPACE_Y + SPACE_HEIGHT);
+
+	function isSongPlaying():Bool
+	{
+		var game = funkin.game.PlayState.instance;
+		return game != null && game.subState == null && game.startedCountdown && !game.paused && !game.inCutscene && !game.endingSong;
+	}
+
+	function getLaneHeight():Int
+		return hasExtraZone() ? FlxG.height - Math.floor(FlxG.height * EXTRA_HEIGHT_RATIO) : FlxG.height;
+
+	// Runs after each frame, so FlxG.keys reports justPressed for exactly the next update
+	function updateExtraKey()
+	{
+		var down = false;
+		if ((hasExtraZone() || hasSpaceArea()) && !ExternalInput.connected && isSongPlaying())
+		{
+			var top = getLaneHeight();
+			#if FLX_TOUCH
+			for (touch in FlxG.touches.list)
+			{
+				var active = touch.pressed || touch.justPressed || (touch.justReleased && !virtualKeyDown);
+				var inside = lanesMode ? touch.gameY >= top : spaceTouches.exists(touch.touchPointID);
+				if (active && inside && !blockedTouches.exists(touch.touchPointID))
+					down = true;
+			}
+			#elseif FLX_MOUSE
+			down = FlxG.mouse.pressed && (lanesMode ? FlxG.mouse.gameY >= top : spaceTouches.exists(-1));
+			#end
+		}
+		setVirtualKey(down);
+	}
+
+	function setVirtualKey(down:Bool)
+	{
+		if (down == virtualKeyDown)
+			return;
+		virtualKeyDown = down;
+		if (down)
+			heldKey = lanesMode ? extraKey : 32; // Arrows only ever sends Space
+		var type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
+		FlxG.stage.dispatchEvent(new KeyboardEvent(type, true, false, 0, heldKey));
+	}
 
 	public static function getArrowsAmplification():Float
 	{
@@ -173,9 +279,27 @@ class Hitbox extends FlxBasic
 				return;
 			}
 
+		if (justPressed)
+		{
+			spaceTouches.remove(id);
+			if (hasSpaceArea() && inSpaceArea(x, y))
+				spaceTouches.set(id, true);
+		}
+		if (spaceTouches.exists(id))
+		{
+			currentLanes.set(id, -1);
+			return;
+		}
+
 		var previous = touchLanes.exists(id) ? touchLanes.get(id) : -1;
 		var lane = -1;
-		if (previous >= 0 && !justPressed && getLaneAt(worldX, worldY, STICKY_SLACK) == previous)
+		if (lanesMode)
+		{
+			var laneWidth = Math.floor(FlxG.width / keyCount);
+			if (x >= 0 && x < FlxG.width && y >= 0 && y < getLaneHeight())
+				lane = Std.int(Math.min(Math.floor(x / laneWidth), keyCount - 1));
+		}
+		else if (previous >= 0 && !justPressed && getLaneAt(worldX, worldY, STICKY_SLACK) == previous)
 			lane = previous;
 		else
 			lane = getLaneAt(worldX, worldY);
@@ -258,8 +382,153 @@ class Hitbox extends FlxBasic
 		refresh();
 	}
 
+	override function draw()
+	{
+		super.draw();
+		if (hasSpaceArea() && isSongPlaying())
+			drawSpaceArea();
+		if (!lanesMode || ExternalInput.connected)
+			return;
+
+		// Like V-Slice: only visible while the song is actually playing
+		var game = funkin.game.PlayState.instance;
+		if (game == null || game.startingSong || game.paused || game.inCutscene || game.endingSong)
+			return;
+
+		if (laneGlows.length != keyCount)
+			buildLanes();
+
+		for (i in 0...keyCount)
+		{
+			var down = pressedLanes[i];
+			// Resting: only the top/bottom bars. Pressed: only the lane glow.
+			laneGlows[i].alpha = down ? LANE_ALPHA : LANE_HIDDEN_ALPHA;
+			laneBars[i].alpha = down ? LANE_HIDDEN_ALPHA : LANE_ALPHA;
+			for (sprite in [laneGlows[i], laneBars[i]])
+			{
+				sprite.cameras = cameras;
+				sprite.draw();
+			}
+		}
+
+		if (extraGlow != null)
+		{
+			extraGlow.alpha = virtualKeyDown ? LANE_ALPHA : LANE_HIDDEN_ALPHA;
+			extraBar.alpha = virtualKeyDown ? LANE_HIDDEN_ALPHA : LANE_ALPHA;
+			for (sprite in [extraGlow, extraBar])
+			{
+				sprite.cameras = cameras;
+				sprite.draw();
+			}
+		}
+	}
+
+	function drawSpaceArea()
+	{
+		if (spaceArea == null)
+		{
+			var width = Math.floor(FlxG.width * SPACE_WIDTH);
+			var height = Math.floor(FlxG.height * SPACE_HEIGHT);
+			var shape = new Shape();
+			shape.graphics.beginFill(0xFFFFFF);
+			shape.graphics.drawRoundRect(0, 0, width, height, 80, 80);
+			shape.graphics.endFill();
+			spaceArea = makeLaneSprite(FlxG.width * SPACE_X, toGraphic(shape, width, height));
+			spaceArea.y = FlxG.height * SPACE_Y;
+		}
+		spaceArea.alpha = virtualKeyDown ? SPACE_PRESSED_ALPHA : SPACE_ALPHA;
+		spaceArea.cameras = cameras;
+		spaceArea.draw();
+	}
+
+	function buildLanes()
+	{
+		destroyLanes();
+		var width = Math.floor(FlxG.width / keyCount);
+		var height = getLaneHeight();
+		for (i in 0...keyCount)
+		{
+			var color = LANE_COLORS[i % LANE_COLORS.length];
+			laneGlows.push(makeLaneSprite(i * width, createGlowGraphic(width, height, color)));
+			laneBars.push(makeLaneSprite(i * width, createBarsGraphic(width, height, color)));
+		}
+		if (hasExtraZone())
+		{
+			var extraHeight = FlxG.height - height;
+			extraGlow = makeLaneSprite(0, createGlowGraphic(FlxG.width, extraHeight, EXTRA_COLOR));
+			extraBar = makeLaneSprite(0, createBarsGraphic(FlxG.width, extraHeight, EXTRA_COLOR));
+			extraGlow.y = extraBar.y = height;
+		}
+	}
+
+	function makeLaneSprite(x:Float, graphic:FlxGraphic):FlxSprite
+	{
+		var sprite = new FlxSprite(x, 0, graphic);
+		sprite.scrollFactor.set();
+		return sprite;
+	}
+
+	function createGlowGraphic(width:Int, height:Int, color:Int):FlxGraphic
+	{
+		var shape = new Shape();
+		var matrix = new Matrix();
+		matrix.createGradientBox(width, height, 0, 0, 0);
+		shape.graphics.beginGradientFill(RADIAL, [color, color], [0, 1], [60, 255], matrix, PAD, RGB, 0);
+		shape.graphics.drawRect(0, 0, width, height);
+		shape.graphics.endFill();
+		return toGraphic(shape, width, height);
+	}
+
+	function createBarsGraphic(width:Int, height:Int, color:Int):FlxGraphic
+	{
+		var barHeight = Math.floor(height * LANE_BAR_RATIO);
+		var shape = new Shape();
+
+		var top = new Matrix();
+		top.createGradientBox(width, barHeight, Math.PI / 2, 0, 0);
+		shape.graphics.beginGradientFill(LINEAR, [color, color], [1, 0], [0, 255], top);
+		shape.graphics.drawRect(0, 0, width, barHeight);
+		shape.graphics.endFill();
+
+		var bottom = new Matrix();
+		bottom.createGradientBox(width, barHeight, Math.PI / 2, 0, height - barHeight);
+		shape.graphics.beginGradientFill(LINEAR, [color, color], [0, 1], [0, 255], bottom);
+		shape.graphics.drawRect(0, height - barHeight, width, barHeight);
+		shape.graphics.endFill();
+		return toGraphic(shape, width, height);
+	}
+
+	function toGraphic(shape:Shape, width:Int, height:Int):FlxGraphic
+	{
+		var data = new BitmapData(width, height, true, 0);
+		data.draw(shape, true);
+		return FlxGraphic.fromBitmapData(data, false, null, false);
+	}
+
+	function destroyLanes()
+	{
+		for (sprite in laneGlows.concat(laneBars))
+			sprite.destroy();
+		laneGlows = [];
+		laneBars = [];
+		if (extraGlow != null)
+		{
+			extraGlow.destroy();
+			extraBar.destroy();
+			extraGlow = extraBar = null;
+		}
+	}
+
 	override function destroy()
 	{
+		setVirtualKey(false);
+		FlxG.signals.postUpdate.remove(updateExtraKey);
+		destroyLanes();
+		if (spaceArea != null)
+		{
+			spaceArea.destroy();
+			spaceArea = null;
+		}
 		arrowTargets = null;
 		arrowCamera = null;
 		FlxG.signals.preUpdate.remove(onPreUpdate);

@@ -1022,6 +1022,8 @@ class PlayState extends MusicBeatState
 		}
 		hitbox.arrowTargets = getMobileArrowTargets;
 		hitbox.arrowCamera = camHUD;
+		hitbox.lanesMode = funkin.mobile.Hitbox.isLanesMode();
+		hitbox.extraKey = funkin.mobile.Hitbox.getExtraKey();
 		applyMobileArrowsLayout();
 		if (mobilePauseCircle == null) {
 			mobilePauseCircle = new FlxSprite().loadGraphic(Paths.image('mobile/pauseCircle'));

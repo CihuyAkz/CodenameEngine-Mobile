@@ -30,7 +30,7 @@ class ExternalInput
 	static function onPostUpdate()
 	{
 		#if (ios && FLX_KEYBOARD)
-		if (!keyboardUsed && FlxG.keys.justPressed.ANY)
+		if (!keyboardUsed && !Hitbox.virtualKeyDown && FlxG.keys.justPressed.ANY)
 		{
 			keyboardUsed = true;
 			refresh();

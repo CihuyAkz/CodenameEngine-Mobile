@@ -120,7 +120,7 @@
 	<icon path="art/icon.png" size='512' unless="mobile"/>
 	<icon path="art/icon.png" size='768' unless="mobile"/>
 	<icon path="art/icon.png" size='1024' unless="mobile"/>
-	<icon path="art/icon64.png" if="mobile"/>
+	<icon path="art/icon.png" if="mobile"/>
 
 	<!-- ____________________________ Window Settings ___________________________ -->
 

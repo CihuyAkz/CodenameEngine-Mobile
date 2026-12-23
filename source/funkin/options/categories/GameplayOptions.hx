@@ -10,14 +10,13 @@ class GameplayOptions extends TreeMenuScreen {
 	public function new() {
 		super('optionsTree.gameplay-name', 'optionsTree.gameplay-desc', 'GameplayOptions.');
 
-		var touchOnly = #if mobile !funkin.mobile.ExternalInput.connected #else false #end;
+		var arrowsMode = funkin.mobile.Hitbox.isArrowsMode();
 		var downscrollOption = new Checkbox(getNameID('downscroll'), getDescID('downscroll'), 'downscroll');
-		downscrollOption.locked = touchOnly;
 		add(downscrollOption);
 		add(new Checkbox(getNameID('ghostTapping'), getDescID('ghostTapping'), 'ghostTapping'));
 		if (Flags.ALLOW_CENTERED_FIELDS) {
 			var centeredOption = new Checkbox(getNameID('centeredFields'), getDescID('centeredFields'), 'centeredFields');
-			centeredOption.locked = touchOnly;
+			centeredOption.locked = arrowsMode;
 			add(centeredOption);
 		}
 		add(new Checkbox(getNameID('naughtyness'), getDescID('naughtyness'), 'naughtyness'));

@@ -186,6 +186,10 @@
 	<group name="MobileOptions" prefix="MobileOptions.">
 		<str id="hapticsMode-name">Haptics</str>
 		<str id="hapticsMode-desc">When the device vibrates. None turns it off, Only Notes vibrates when you hit or miss a note and when you die, All also vibrates in menus.</str>
+		<str id="mobileScheme-name">Control Scheme</str>
+		<str id="mobileScheme-desc">Touch layout used in songs. Arrows: tap near the notes. Lanes: tap one of four full-height lanes (applies from the next song).</str>
+		<str id="mobileExtraKey-name">Dodge Button</str>
+		<str id="mobileExtraKey-desc">Lanes: a bottom bar that acts as the chosen key. Arrows: a large see-through area in the middle of the screen that always presses Space.</str>
 		<str id="hapticsIntensity-name">Haptics Intensity</str>
 		<str id="hapticsIntensity-desc">How strong the vibration is, from 0.1 to 5.0. Above 1.0 the vibration also lasts longer. Some devices only support one strength.</str>
 	</group>
