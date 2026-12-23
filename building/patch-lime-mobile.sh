@@ -110,3 +110,19 @@ if [ -f "$APPLE_SYSTEM" ]; then
 	fi
 fi
 
+
+# GL_FRAMEBUFFER_SRGB only exists in desktop OpenGL, not in OpenGL ES (Android/iOS)
+SDL_WINDOW="$LIME_PATH/project/src/backend/sdl/SDLWindow.cpp"
+if [ -f "$SDL_WINDOW" ] && grep -q "glDisable *(GL_FRAMEBUFFER_SRGB)" "$SDL_WINDOW"; then
+	if grep -q "LIME_MOBILE_SRGB_PATCH" "$SDL_WINDOW"; then
+		echo "SDLWindow.cpp is already patched."
+	else
+		perl -pi -e 's/^([ \t]*)(glDisable *\(GL_FRAMEBUFFER_SRGB\);)/$1#ifdef GL_FRAMEBUFFER_SRGB\n$1$2\n$1#endif/' "$SDL_WINDOW"
+		if ! grep -q "#ifdef GL_FRAMEBUFFER_SRGB" "$SDL_WINDOW"; then
+			echo "Could not patch SDLWindow.cpp."
+			exit 1
+		fi
+		printf '\n// LIME_MOBILE_SRGB_PATCH\n' >> "$SDL_WINDOW"
+		echo "Patched SDLWindow.cpp to skip GL_FRAMEBUFFER_SRGB on OpenGL ES."
+	fi
+fi
