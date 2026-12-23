@@ -503,9 +503,7 @@ class ConsoleUI {
 		var inputTextCursorPos = ImGui.getCursorScreenPos();
 		var currentInputString = consoleInputString.value;
 		final flags = ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.CallbackCompletion | ImGuiInputTextFlags.CallbackHistory | ImGuiInputTextFlags.CallbackEdit | ImGuiInputTextFlags.CallbackAlways;
-		var submitted = ImGui.inputText("Input##Console", consoleInputString, flags | (forceFocusTextInput ? ImGuiInputTextFlags.ReadOnly : 0), consoleInputTextCallback);
-		consoleInputString.value = consoleInputString.value;
-		if (submitted) {
+		if (ImGui.inputText("Input##Console", consoleInputString, flags | (forceFocusTextInput ? ImGuiInputTextFlags.ReadOnly : 0), consoleInputTextCallback)) {
 			if (consoleInputString.value != "") {
 				tryExecuteCommand(consoleInputString.value);
 				if (prevCommands[0] != consoleInputString.value) prevCommands.insert(0, consoleInputString.value);

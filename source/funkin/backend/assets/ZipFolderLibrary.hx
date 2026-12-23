@@ -14,7 +14,12 @@ import sys.io.File;
 import funkin.backend.utils.SysZip.SysZipEntry;
 import funkin.backend.utils.SysZip;
 
-class ZipFolderLibrary extends ModsFolderLibrary {
+class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
+	public var basePath:String;
+	public var modName:String;
+	public var libName:String;
+	public var prefix = 'assets/';
+	
 	public var zip:SysZip;
 	public var assets:Map<String, SysZipEntry> = [];
 	public var lowerCaseAssets:Map<String, SysZipEntry> = [];
@@ -23,9 +28,11 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 	public var PRELOAD_VIDEOS:Bool = true;
 
 	public function new(basePath:String, libName:String, ?modName:String, ?preloadVideos:Bool = true) {
-		this.PRELOAD_VIDEOS = preloadVideos;
-		this.isCompressed = true;
-		super(basePath, libName, modName);
+		this.libName = libName;
+
+		this.basePath = basePath;
+		
+		this.modName = (modName == null) ? libName : modName;
 
 		zip = SysZip.openFromFile(basePath);
 		for(entry in zip.entries) {
@@ -35,6 +42,10 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 			lowerCaseAssets[name] = assets[name] = assets[entry.fileName] = entry;
 			nameMap.set(name, entry.fileName);
 		}
+
+		super();
+
+		isCompressed = true;
 		
 		// don't override default value of true if the file exists.
 		// by default `PRELOAD_VIDEOS` is true so you will never need to add this file, but in the case of it being false this is a backup method.
@@ -72,14 +83,15 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 		return newPath;
 	}
 
-	override function toString():String {
+	function toString():String {
 		return '(ZipFolderLibrary: $libName/$modName | ${zip.entries.length} entries | Detected Video Extensions: ${_videoExtensions.join(", ")})';
 	}
 
+	public var _parsedAsset:String;
 	inline function guardKey():String
 		return '$basePath:$_parsedAsset';
 
-	override public function getAudioBuffer(id:String):AudioBuffer {
+	public override function getAudioBuffer(id:String):AudioBuffer {
 		__parseAsset(id);
 		#if mobile
 		var key = guardKey();
@@ -95,11 +107,11 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 		return AudioBuffer.fromBytes(unzip(assets[_parsedAsset]));
 		#end
 	}
-	override public function getBytes(id:String):Bytes {
+	public override function getBytes(id:String):Bytes {
 		__parseAsset(id);
 		return Bytes.fromBytes(unzip(assets[_parsedAsset]));
 	}
-	override public function getFont(id:String):Font {
+	public override function getFont(id:String):Font {
 		__parseAsset(id);
 		#if mobile
 		var key = guardKey();
@@ -115,7 +127,7 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 		return ModsFolder.registerFont(Font.fromBytes(unzip(assets[_parsedAsset])));
 		#end
 	}
-	override public function getImage(id:String):Image {
+	public override function getImage(id:String):Image {
 		__parseAsset(id);
 		#if mobile
 		var key = guardKey();
@@ -136,14 +148,14 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 		#end
 	}
 
-	override public function getPath(id:String):String {
+	public override function getPath(id:String):String {
 		if (!__parseAsset(id)) return null;
 		return getAssetPath();
 	}
 
 	public inline function unzip(f:SysZipEntry) return (f == null) ? null : zip.unzipEntry(f);
 
-	override public function __parseAsset(asset:String):Bool {
+	public function __parseAsset(asset:String):Bool {
 		if (!asset.startsWith(prefix)) return false;
 		_parsedAsset = asset.substr(prefix.length);
 		if (ModsFolder.useLibFile) {
@@ -161,12 +173,12 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 		return true;
 	}
 
-	override public function __isCacheValid(cache:Map<String, Dynamic>, asset:String, isLocal:Bool = false) {
+	public function __isCacheValid(cache:Map<String, Dynamic>, asset:String, isLocal:Bool = false) {
 		if (cache.exists(isLocal ? '$libName:$asset': asset)) return true;
 		return false;
 	}
 
-	override public function exists(asset:String, type:String):Bool {
+	public override function exists(asset:String, type:String):Bool {
 		if(!__parseAsset(asset)) return false;
 		if (assets[_parsedAsset] == null) return false;
 		#if mobile
@@ -175,31 +187,56 @@ class ZipFolderLibrary extends ModsFolderLibrary {
 		return true;
 	}
 
-	override private inline function getAssetPath() {
+	private inline function getAssetPath() {
 		return getVideoRemap('$basePath/$_parsedAsset');
 	}
 
-	override public function __getFiles(folder:String, folders:Bool = false):Array<String> {
-		folder = folder.replace('\\', "/");
-		if (folder.endsWith("/")) folder = folder.substr(0, folder.length - 1);
-		
+	// TODO: rewrite this to 1 function, like ModsFolderLibrary
+	public function getFiles(folder:String):Array<String> {
+		if (!folder.endsWith("/")) folder += "/";
+		if (!__parseAsset(folder)) return [];
+
 		var content:Array<String> = [];
-		for(name=>data in lowerCaseAssets) {
-			// consider files in specific folder for now.
-			// "images/folder/file.png" - "images/"
-			if (name.startsWith(folder)) {
-				var path:String = name.substr(name.indexOf("/")+1, name.lastIndexOf("."));
-				var folderIdx:Int = path.indexOf("/");
-				if (!folders && folderIdx < 0) content.push(path);
-				else if (folders && folderIdx > 0) {
-					var _folder:String = path.substr(0, folderIdx);
-					if (!content.contains(_folder)) content.push(_folder);
+
+		var checkPath = _parsedAsset.toLowerCase();
+
+		@:privateAccess
+		for(k=>e in lowerCaseAssets) {
+			if (k.toLowerCase().startsWith(checkPath)) {
+				if(nameMap.exists(k))
+					k = nameMap.get(k);
+				var fileName = k.substr(_parsedAsset.length);
+				if (!fileName.contains("/") && fileName.length > 0)
+					content.pushOnce(fileName);
+			}
+		}
+		return content;
+	}
+
+	public function getFolders(folder:String):Array<String> {
+		if (!folder.endsWith("/")) folder += "/";
+		if (!__parseAsset(folder)) return [];
+
+		var content:Array<String> = [];
+
+		var checkPath = _parsedAsset.toLowerCase();
+
+		@:privateAccess
+		for(k=>e in lowerCaseAssets) {
+			if (k.toLowerCase().startsWith(checkPath)) {
+				if(nameMap.exists(k))
+					k = nameMap.get(k);
+				var fileName = k.substr(_parsedAsset.length);
+				var index = fileName.indexOf("/");
+				if (index != -1 && fileName.length > 0) {
+					var s = fileName.substr(0, index);
+					content.pushOnce(s);
 				}
 			}
 		}
 		return content;
 	}
 
-	override public function list(type:String):Array<String> { return [for(k=>e in nameMap) '$prefix$e']; }
+	public override function list(type:String):Array<String> { return [for(k=>e in nameMap) '$prefix$e']; }
 }
 #end

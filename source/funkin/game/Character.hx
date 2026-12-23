@@ -137,7 +137,7 @@ class Character extends FunkinSprite implements IBeatReceiver implements IOffset
 			switchOffset('singLEFT$i', 'singRIGHT$i');
 		}
 
-		__swappedLeftRightAnims = !__swappedLeftRightAnims;
+		__swappedLeftRightAnims = true;
 	}
 
 	@:noCompletion var __baseFlipped:Bool = false;
