@@ -4,6 +4,8 @@ import flixel.sound.FlxSoundData;
 import flixel.sound.FlxSound;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.menus.freeplay.VSliceFreeplayView;
 import funkin.backend.chart.Chart;
 import funkin.backend.chart.ChartData.ChartMetaData;
 import funkin.backend.scripting.events.menu.MenuChangeEvent;
@@ -124,6 +126,51 @@ class FreeplayState extends MusicBeatState
 	public var downTurboControl:TurboControls;
 	public var turboBasics:Array<TurboBasic>;
 
+	/**
+	 * V-Slice styled view, only created when that style is used.
+	 */
+	public var vsliceView:VSliceFreeplayView;
+	var confirming:Bool = false;
+
+	public var isVSlice(get, never):Bool;
+	function get_isVSlice():Bool
+		return vsliceView != null;
+
+	/**
+	 * Builds the style chosen in Options > Appearance.
+	 */
+	function applyStyle() {
+		if (Options.freeplayStyle != "V-Slice" || songs.length == 0 || !VSliceFreeplayView.available()) return;
+		insert(members.indexOf(scoreText) + 1, vsliceView = new VSliceFreeplayView(this));
+		remove(coopText, true);
+		add(coopText);
+		setOldSchoolVisible(false);
+	}
+
+	function setOldSchoolVisible(value:Bool) {
+		bg.visible = grpSongs.visible = scoreBG.visible = scoreText.visible = diffText.visible = value;
+		for (icon in iconArray) icon.visible = value;
+		coopText.visible = value;
+	}
+
+	function confirmSelection() {
+		if (!isVSlice) {
+			select();
+			return;
+		}
+		if (!vsliceView.resolveRandom() || curDifficulties.length == 0) return;
+		confirming = true;
+		canSelect = false;
+		vsliceView.confirm();
+		CoolUtil.playMenuSFX(CONFIRM, 0.7);
+		new FlxTimer().start(1, (_) -> {
+			select();
+			// reached again if a script cancelled the selection
+			confirming = false;
+			canSelect = true;
+		});
+	}
+
 	override function create()
 	{
 		CoolUtil.playMenuSong();
@@ -212,6 +259,8 @@ class FreeplayState extends MusicBeatState
 
 		interpColor = new FlxInterpolateColor(bg.color);
 
+		applyStyle();
+
 		addBackButton();
 		#if mobile
 		if (mobileBackButton != null) mobileBackButton.alpha = 0.3;
@@ -267,23 +316,40 @@ class FreeplayState extends MusicBeatState
 
 		var selectedAnotherSong:Bool = false;
 		var tappedSelectedSong:Bool = false;
+		var vslice = isVSlice;
 		if (canSelect) {
 			for (basic in turboBasics) basic.update(elapsed);
 
-			changeSelection((upTurboControl.activated ? -1 : 0) + (downTurboControl.activated ? 1 : 0) - FlxG.mouse.wheel + TouchUtil.verticalScroll);
+			var move = (upTurboControl.activated ? -1 : 0) + (downTurboControl.activated ? 1 : 0) - FlxG.mouse.wheel + TouchUtil.verticalScroll;
+			if (vslice) {
+				vsliceView.step(move);
+				var letter = (FlxG.keys.justPressed.Q ? -1 : 0) + (FlxG.keys.justPressed.E ? 1 : 0) + vsliceView.filterInput();
+				if (letter != 0) vsliceView.changeFilter(letter);
+				if (FlxG.keys.justPressed.F || TouchUtil.longPressed) vsliceView.toggleFavorite();
+			}
+			else changeSelection(move);
 			if (FlxG.keys.justPressed.HOME) changeSelection(-curSelected);
 			if (FlxG.keys.justPressed.END) changeSelection(songs.length - 1 - curSelected);
 
 			changeDiff((controls.LEFT_P ? -1 : 0) + (controls.RIGHT_P ? 1 : 0) + (TouchUtil.swipeLeft ? -1 : 0) + (TouchUtil.swipeRight ? 1 : 0));
-			changeCoopMode((controls.CHANGE_MODE || TouchUtil.tappedOn(coopText) ? 1 : 0)); // TODO: make this configurable
+			changeCoopMode((controls.CHANGE_MODE || (vslice ? vsliceView.tappedCoop() : TouchUtil.tappedOn(coopText)) ? 1 : 0)); // TODO: make this configurable
 			// putting it before so that its actually smooth
 
-			if (TouchUtil.tappedOn(diffText)) {
+			if (!vslice && TouchUtil.tappedOn(diffText)) {
 				changeDiff(TouchUtil.tappedLeftHalf(diffText) ? -1 : 1);
 				selectedAnotherSong = true;
 			}
 
-			if (grpSongs != null && !selectedAnotherSong && !TouchUtil.overlaps(scoreBG)) {
+			if (vslice) {
+				var arrow = vsliceView.tappedDiff();
+				if (arrow != 0) changeDiff(arrow);
+				var entry = vsliceView.tappedSong();
+				if (entry != -2) {
+					if (entry == vsliceView.selectedEntry) tappedSelectedSong = true;
+					else vsliceView.tapEntry(entry);
+				}
+			}
+			else if (grpSongs != null && !selectedAnotherSong && !TouchUtil.overlaps(scoreBG)) {
 				var index = TouchUtil.tappedRow(grpSongs.members, null, 12);
 				if (index >= 0) {
 					if (index == curSelected) tappedSelectedSong = true;
@@ -305,6 +371,13 @@ class FreeplayState extends MusicBeatState
 
 		interpColor.fpsLerpTo(curSong.color, 0.0625);
 		bg.color = interpColor.color;
+
+		if (vslice) {
+			setOldSchoolVisible(false);
+			// Codename-only modes: show the label only while one is active
+			coopText.visible = curCoopMode != 0;
+			coopText.setPosition(16, FlxG.height - 30);
+		}
 
 		#if PRELOAD_ALL
 		var dontPlaySongThisFrame = false;
@@ -343,10 +416,15 @@ class FreeplayState extends MusicBeatState
 		}
 		#end
 
-		if (controls.BACK || FlxG.mouse.justPressedRight || mobileBackPressed)
+		if (!confirming && (controls.BACK || FlxG.mouse.justPressedRight || mobileBackPressed))
 		{
 			CoolUtil.playMenuSFX(CANCEL, 0.7);
-			FlxG.switchState(new MainMenuState());
+			if (vslice) {
+				confirming = true;
+				canSelect = false;
+				vsliceView.exit(() -> FlxG.switchState(new MainMenuState()));
+			}
+			else FlxG.switchState(new MainMenuState());
 		}
 
 		#if sys
@@ -355,14 +433,16 @@ class FreeplayState extends MusicBeatState
 		#end
 
 		#if mobile
-		if ((controls.ACCEPT || (canSelect && tappedSelectedSong)) #if PRELOAD_ALL && !dontPlaySongThisFrame #end)
+		if (!confirming && (controls.ACCEPT || (canSelect && tappedSelectedSong)) #if PRELOAD_ALL && !dontPlaySongThisFrame #end)
 		#else
-		if ((controls.ACCEPT || (!selectedAnotherSong && FlxG.mouse.justPressed && grpSongs?.members[curSelected] != null
-			&& FlxG.mouse.overlaps(grpSongs.members[curSelected]))) #if PRELOAD_ALL && !dontPlaySongThisFrame #end)
+		if (!confirming && (controls.ACCEPT || (vslice ? tappedSelectedSong : (!selectedAnotherSong && FlxG.mouse.justPressed
+			&& grpSongs?.members[curSelected] != null && FlxG.mouse.overlaps(grpSongs.members[curSelected])))) #if PRELOAD_ALL && !dontPlaySongThisFrame #end)
 		#end
 		{
-			select();
+			confirmSelection();
 		}
+
+		if (vslice) vsliceView.refresh(elapsed);
 	}
 
 	override function destroy() {

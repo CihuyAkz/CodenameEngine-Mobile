@@ -38,6 +38,10 @@ class AppearanceOptions extends TreeMenuScreen {
 			0, 100, 10,
 			'strumlineBackgroundOpacity'
 		));
+		add(new ArrayOption(getNameID('freeplayStyle'), getDescID('freeplayStyle'),
+			['V-Slice', 'Old School'], [getID('freeplayStyle-vslice'), getID('freeplayStyle-oldSchool')],
+			'freeplayStyle'
+		));
 		add(new Checkbox(getNameID('flashingMenu'), getDescID('flashingMenu'), 'flashingMenu'));
 		add(new Checkbox(getNameID('colorHealthBar'), getDescID('colorHealthBar'), 'colorHealthBar'));
 		add(new Checkbox(getNameID('week6PixelPerfect'), getDescID('week6PixelPerfect'), 'week6PixelPerfect'));

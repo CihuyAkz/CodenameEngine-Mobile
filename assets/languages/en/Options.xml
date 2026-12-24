@@ -100,6 +100,11 @@
 		<str id="strumlineBackgroundOpacity-name">Strumline Background</str>
 		<str id="strumlineBackgroundOpacity-desc">Opacity of the dark background behind the strumlines.</str>
 
+		<str id="freeplayStyle-name">Freeplay Style</str>
+		<str id="freeplayStyle-desc">Choose between the V-Slice (base game) Freeplay menu and the Old School list.</str>
+		<str id="freeplayStyle-vslice">V-Slice</str>
+		<str id="freeplayStyle-oldSchool">Old School</str>
+
 		<str id="flashingMenu-name">Flashing Menu</str>
 		<str id="flashingMenu-desc">If unchecked, will disable menu flashing when you select an option in the Main Menu, and other flashes will be slower.</str>
 

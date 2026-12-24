@@ -87,6 +87,11 @@
 		<str id="strumlineBackgroundOpacity-name">Fundo das setas</str>
 		<str id="strumlineBackgroundOpacity-desc">Opacidade do fundo escuro atrás das setas.</str>
 
+		<str id="freeplayStyle-name">Freeplay Style</str>
+		<str id="freeplayStyle-desc">Choose between the V-Slice (base game) Freeplay menu and the Old School list.</str>
+		<str id="freeplayStyle-vslice">V-Slice</str>
+		<str id="freeplayStyle-oldSchool">Old School</str>
+
 		<str id="flashingMenu-name">Luzes Intermitentes</str>
 		<str id="flashingMenu-desc">Se desmarcado, irá desativar as luzes intermitentes quando seleciona algo no Menu Principal, e outras serão abrandadas.</str>
 

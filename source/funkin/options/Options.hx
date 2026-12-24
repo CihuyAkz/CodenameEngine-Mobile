@@ -54,6 +54,7 @@ class Options
 	public static var volumeMusic:Float = 1;
 	public static var volumeSFX:Float = 1;
 	public static var week6PixelPerfect:Bool = true;
+	public static var freeplayStyle:String = "V-Slice";
 	public static var discordRPC:Bool = true;
 	public static var gameplayShaders:Bool = true;
 	public static var colorHealthBar:Bool = true;
@@ -107,6 +108,7 @@ class Options
 	/**
 	 * QOL FEATURES
 	 */
+	public static var freeplayFavorites:Array<String> = [];
 	public static var freeplayLastSong:String = null;
 	public static var freeplayLastDifficulty:String = "normal";
 	public static var freeplayLastVariation:String = null;

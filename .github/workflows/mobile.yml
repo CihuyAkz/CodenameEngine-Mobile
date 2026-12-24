@@ -275,6 +275,9 @@ jobs:
           key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/src/**') }}
           restore-keys: optimizer-${{ runner.os }}-
 
+      - name: Fetching base game Freeplay assets
+        run: bash building/fetch_vslice_assets.sh
+
       - name: Optimizing assets
         run: |
           cargo build --release --manifest-path building/optimizer/Cargo.toml
@@ -443,6 +446,9 @@ jobs:
             building/optimizer/target
           key: optimizer-${{ runner.os }}-${{ hashFiles('building/optimizer/Cargo.toml', 'building/optimizer/src/**') }}
           restore-keys: optimizer-${{ runner.os }}-
+
+      - name: Fetching base game Freeplay assets
+        run: bash building/fetch_vslice_assets.sh
 
       - name: Optimizing assets
         run: |

@@ -85,6 +85,11 @@
 		<str id="strumlineBackgroundOpacity-name">Fondo de las flechas</str>
 		<str id="strumlineBackgroundOpacity-desc">Opacidad del fondo oscuro detrás de las flechas.</str>
 
+		<str id="freeplayStyle-name">Freeplay Style</str>
+		<str id="freeplayStyle-desc">Choose between the V-Slice (base game) Freeplay menu and the Old School list.</str>
+		<str id="freeplayStyle-vslice">V-Slice</str>
+		<str id="freeplayStyle-oldSchool">Old School</str>
+
 		<str id="flashingMenu-name">Luces Intermitentes</str>
 		<str id="flashingMenu-desc">Si está desactivado, el menú no parpadeará, y otros parpadeos serán más lentos.</str>
 
