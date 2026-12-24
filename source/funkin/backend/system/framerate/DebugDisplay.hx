@@ -1,15 +1,17 @@
 package funkin.backend.system.framerate;
 
+import flixel.util.FlxStringUtil;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.text.TextField;
 import openfl.text.TextFormat;
 
 /**
- * V-Slice styled debug display, ported from `funkin.ui.debug.FunkinDebugDisplay`
+ * 1:1 port of V-Slice's `funkin.ui.debug.FunkinDebugDisplay`
  * (https://github.com/FunkinCrew/Funkin).
  *
- * Controlled by `Options.debugDisplay` (0: off, 1: simple, 2: advanced).
+ * Controlled by `Options.debugDisplay` (0: off, 1: simple, 2: advanced),
+ * `Options.debugDisplayBGOpacity` and `Options.debugDisplayScale`.
  * While it is enabled, the Codename FPS counter is hidden.
  */
 class DebugDisplay extends Sprite {
@@ -17,13 +19,17 @@ class DebugDisplay extends Sprite {
 	static inline var BORDER:Int = 3;
 	static inline var PADDING:Int = 8;
 	static inline var WIDTH:Int = 234;
+	static inline var HEIGHT:Int = 201;
 	static inline var GRAPH_HEIGHT:Int = 25;
 
 	var mode:Int = 0;
 	var lastUpdate:Float = 0;
 	var times:Array<Float> = [];
-	var fpsPeak:Float = 0;
+	var fps:Int = 0;
+	var fpsPeak:Int = 0;
+	var gcMem:Float = 0;
 	var gcMemPeak:Float = 0;
+	var taskMem:Float = 0;
 	var taskMemPeak:Float = 0;
 
 	var background:Shape;
@@ -54,6 +60,15 @@ class DebugDisplay extends Sprite {
 
 		if (now - lastUpdate < UPDATE_DELAY) return;
 		lastUpdate = now;
+
+		fps = times.length;
+		if (fps > fpsPeak) fpsPeak = fps;
+		gcMem = MemoryUtil.currentMemUsage();
+		gcMemPeak = Math.max(gcMemPeak, gcMem);
+		if (supportsTaskMem()) {
+			taskMem = getTaskMem();
+			taskMemPeak = Math.max(taskMemPeak, taskMem);
+		}
 		refresh();
 	}
 
@@ -64,67 +79,62 @@ class DebugDisplay extends Sprite {
 		background = null;
 		info = null;
 		fpsGraph = gcMemGraph = taskMemGraph = null;
-		times = [];
-		lastUpdate = 0;
 		if (mode == 0) return;
 
+		final advanced:Bool = mode == 2;
+		final taskSupported:Bool = supportsTaskMem();
+		final height:Float = HEIGHT * (taskSupported ? (advanced ? 1 : 0.3) : (advanced ? 0.7 : 0.2));
+
 		addChild(background = new Shape());
-
-		var height:Float;
-		if (mode == 2) {
-			// each graph has a label above it, the FPS one has three lines
-			fpsGraph = addGraph(PADDING + 49, 49);
-			gcMemGraph = addGraph(fpsGraph.y + GRAPH_HEIGHT + 30, 19);
-			height = gcMemGraph.y + GRAPH_HEIGHT + PADDING;
-			if (supportsTaskMem()) {
-				taskMemGraph = addGraph(gcMemGraph.y + GRAPH_HEIGHT + 30, 19);
-				height = taskMemGraph.y + GRAPH_HEIGHT + PADDING;
-			}
-		} else {
-			info = createText();
-			info.x = info.y = PADDING;
-			addChild(info);
-			height = supportsTaskMem() ? 62 : 46;
-		}
-
 		background.graphics.beginFill(0x3D3F41);
 		background.graphics.drawRect(0, 0, WIDTH + BORDER * 2, height + BORDER * 2);
 		background.graphics.endFill();
 		background.graphics.beginFill(0x2C2F30);
 		background.graphics.drawRect(BORDER, BORDER, WIDTH, height);
 		background.graphics.endFill();
+		background.alpha = Options.debugDisplayBGOpacity / 100;
+
+		if (advanced) {
+			fpsGraph = addGraph(PADDING + 49);
+			fpsGraph.label.y = -49;
+			gcMemGraph = addGraph(Math.floor(PADDING + fpsGraph.y + GRAPH_HEIGHT) + 22);
+			if (taskSupported) taskMemGraph = addGraph(Math.floor(PADDING + gcMemGraph.y + GRAPH_HEIGHT) + 22);
+		} else {
+			info = createText();
+			info.x = info.y = PADDING;
+			addChild(info);
+		}
+		refresh();
 	}
 
-	function addGraph(y:Float, labelHeight:Int):DebugStatsGraph {
-		var graph = new DebugStatsGraph(WIDTH + BORDER * 2 - PADDING * 3, GRAPH_HEIGHT, createText(), labelHeight);
+	function addGraph(y:Float):DebugStatsGraph {
+		var graph = new DebugStatsGraph(WIDTH + BORDER * 2 - PADDING * 3, GRAPH_HEIGHT, createText());
 		graph.x = PADDING;
 		graph.y = y;
 		addChild(graph);
 		return graph;
 	}
 
+	// same TextField setup as V-Slice ("Monsterrat" is spelled this way there too)
 	static function createText():TextField {
 		var text = new TextField();
-		text.width = WIDTH;
-		text.height = 60;
-		text.multiline = true;
+		text.width = 500;
 		text.selectable = false;
 		text.mouseEnabled = false;
-		text.defaultTextFormat = new TextFormat(Framerate.fontName, 12, -1);
+		text.defaultTextFormat = new TextFormat('Monsterrat', 12, 0xFFFFFF, openfl.text.TextFormatAlign.JUSTIFY);
+		text.antiAliasType = openfl.text.AntiAliasType.NORMAL;
+		text.sharpness = 100;
+		text.multiline = true;
 		return text;
 	}
 
+	static inline function bytes(value:Float):String {
+		return FlxStringUtil.formatBytes(value).toLowerCase();
+	}
+
 	function refresh() {
-		final fps:Int = times.length;
-		final gcMem:Float = MemoryUtil.currentMemUsage();
-		final taskMem:Float = supportsTaskMem() ? getTaskMem() : 0;
-
-		fpsPeak = Math.max(fpsPeak, fps);
-		gcMemPeak = Math.max(gcMemPeak, gcMem);
-		taskMemPeak = Math.max(taskMemPeak, taskMem);
-
-		final gcText:String = 'GC MEM: ${CoolUtil.getSizeString(gcMem)} / ${CoolUtil.getSizeString(gcMemPeak)}';
-		final taskText:String = 'TASK MEM: ${CoolUtil.getSizeString(taskMem)} / ${CoolUtil.getSizeString(taskMemPeak)}';
+		final gcText:String = 'GC MEM: ${bytes(gcMem)} / ${bytes(gcMemPeak)}';
+		final taskText:String = 'TASK MEM: ${bytes(taskMem)} / ${bytes(taskMemPeak)}';
 
 		if (mode == 1) {
 			info.text = 'FPS: $fps\n$gcText' + (supportsTaskMem() ? '\n$taskText' : '');
@@ -143,14 +153,20 @@ class DebugDisplay extends Sprite {
 		}
 	}
 
+	// V-Slice's `Main.repositionCounters`, with the user scale on top
 	function reposition() {
-		#if mobile
-		final scale:Float = Main.framerateBaseScale;
+		final userScale:Float = Options.debugDisplayScale / 100;
 		final gameX:Float = FlxG.game != null ? FlxG.game.x : 0;
 		final gameY:Float = FlxG.game != null ? FlxG.game.y : 0;
-		scaleX = scaleY = scale;
-		x = Math.round(Math.max(gameX, Main.safeInsetLeft) + 8 * scale);
-		y = Math.round(Math.max(gameY, Main.safeInsetTop) + 4 * scale);
+		#if mobile
+		final base:Float = Math.max(Math.min(FlxG.stage.stageWidth / FlxG.width, FlxG.stage.stageHeight / FlxG.height), 1);
+		scaleX = scaleY = base * userScale;
+		x = gameX + Math.max(Main.safeInsetLeft, 10);
+		y = Math.max(gameY, Main.safeInsetTop) + 3 * base;
+		#else
+		scaleX = scaleY = userScale;
+		x = gameX + 10;
+		y = gameY + 10;
 		#end
 	}
 

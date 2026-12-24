@@ -84,6 +84,8 @@
 		<str id="debugDisplay-advanced">Zaawansowany</str>
 		<str id="debugDisplayBGOpacity-name">Krycie ekranu debugowania</str>
 		<str id="debugDisplayBGOpacity-desc">Krycie tła ekranu debugowania.</str>
+		<str id="debugDisplayScale-name">Skala ekranu debugowania</str>
+		<str id="debugDisplayScale-desc">Rozmiar ekranu debugowania (w procentach).</str>
 
 		<str id="flashingMenu-name">Migające Menu</str>
 		<str id="flashingMenu-desc">Jeśli wyłączone, tło menu głównego nie będzie migać kolorów po wybraniu opcji. Inne migania będą znacznie wolniejsze.</str>

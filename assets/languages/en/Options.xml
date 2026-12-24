@@ -95,6 +95,8 @@
 		<str id="debugDisplay-advanced">Advanced</str>
 		<str id="debugDisplayBGOpacity-name">Debug Display Opacity</str>
 		<str id="debugDisplayBGOpacity-desc">Opacity of the debug display background.</str>
+		<str id="debugDisplayScale-name">Debug Display Scale</str>
+		<str id="debugDisplayScale-desc">Size of the debug display (in percent).</str>
 
 		<str id="flashingMenu-name">Flashing Menu</str>
 		<str id="flashingMenu-desc">If unchecked, will disable menu flashing when you select an option in the Main Menu, and other flashes will be slower.</str>

@@ -89,6 +89,8 @@
 		<str id="debugDisplay-advanced">Avanzata</str>
 		<str id="debugDisplayBGOpacity-name">Opacità del debug</str>
 		<str id="debugDisplayBGOpacity-desc">Opacità dello sfondo della schermata di debug.</str>
+		<str id="debugDisplayScale-name">Scala del debug</str>
+		<str id="debugDisplayScale-desc">Dimensione della schermata di debug (in percentuale).</str>
 
 		<str id="flashingMenu-name">Lampeggio Menu</str>
 		<str id="flashingMenu-desc">Se disattivato, disabiliterà le luci lampeggianti quando selezioni un'opzione nel Menu Principale, e gli altri lampeggi saranno più lenti.</str>

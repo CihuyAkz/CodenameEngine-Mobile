@@ -80,6 +80,8 @@
 		<str id="debugDisplay-advanced">Avanzada</str>
 		<str id="debugDisplayBGOpacity-name">Opacidad de depuración</str>
 		<str id="debugDisplayBGOpacity-desc">Opacidad del fondo de la pantalla de depuración.</str>
+		<str id="debugDisplayScale-name">Tamaño de depuración</str>
+		<str id="debugDisplayScale-desc">Tamaño de la pantalla de depuración (en porcentaje).</str>
 
 		<str id="flashingMenu-name">Luces Intermitentes</str>
 		<str id="flashingMenu-desc">Si está desactivado, el menú no parpadeará, y otros parpadeos serán más lentos.</str>

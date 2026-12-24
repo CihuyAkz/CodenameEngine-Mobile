@@ -406,10 +406,10 @@ class Main extends Sprite
 		#end
 
 		if (PlayerSettings.solo.controls.FPS_COUNTER) {
-			// with the V-Slice debug display on, the key switches between simple and advanced
-			if (Options.debugDisplay > 0)
-				Options.debugDisplay = Options.debugDisplay == 1 ? 2 : 1;
-			else if (Options.fpsCounter)
+			// same cycle as V-Slice: off -> simple -> advanced -> off
+			if (Options.debugDisplay > 0 || !Options.fpsCounter)
+				Options.debugDisplay = (Options.debugDisplay + 1) % 3;
+			else
 				Framerate.debugMode = (Framerate.debugMode + 1) % 3;
 		}
 	}

@@ -30,6 +30,10 @@ class AppearanceOptions extends TreeMenuScreen {
 			0, 100, 10,
 			'debugDisplayBGOpacity'
 		));
+		add(new NumOption(getNameID('debugDisplayScale'), getDescID('debugDisplayScale'),
+			50, 300, 10,
+			'debugDisplayScale'
+		));
 		add(new Checkbox(getNameID('flashingMenu'), getDescID('flashingMenu'), 'flashingMenu'));
 		add(new Checkbox(getNameID('colorHealthBar'), getDescID('colorHealthBar'), 'colorHealthBar'));
 		add(new Checkbox(getNameID('week6PixelPerfect'), getDescID('week6PixelPerfect'), 'week6PixelPerfect'));

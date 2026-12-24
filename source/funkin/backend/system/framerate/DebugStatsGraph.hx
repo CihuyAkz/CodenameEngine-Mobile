@@ -1,10 +1,12 @@
 package funkin.backend.system.framerate;
 
+import openfl.display.JointStyle;
+import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.text.TextField;
 
 /**
- * Line graph used by `DebugDisplay`, ported from V-Slice's `FunkinStatsGraph`.
+ * Line graph used by `DebugDisplay`, 1:1 port of V-Slice's `FunkinStatsGraph`.
  */
 class DebugStatsGraph extends Sprite {
 	static inline var HISTORY_MAX:Int = 100;
@@ -12,37 +14,45 @@ class DebugStatsGraph extends Sprite {
 	public var label:TextField;
 
 	var history:Array<Float> = [];
+	var axis:Shape;
 	var axisWidth:Int;
 	var axisHeight:Int;
+	var minValue:Float = 0;
+	var maxValue:Float = 0;
 
-	public function new(width:Int, height:Int, label:TextField, labelHeight:Int) {
+	public function new(width:Int, height:Int, label:TextField) {
 		super();
 		axisWidth = width;
 		axisHeight = height;
 
 		addChild(this.label = label);
-		label.y = -labelHeight;
+		label.y = -22;
+
+		addChild(axis = new Shape());
+		axis.x = 4;
+		axis.graphics.lineStyle(1, 0xFFFFFF, 0.5, false, null, null, JointStyle.MITER, 255);
+		axis.graphics.moveTo(0, 0);
+		axis.graphics.lineTo(0, axisHeight);
+		axis.graphics.lineTo(axisWidth, axisHeight);
 	}
 
-	public function push(value:Float, max:Float) {
+	public function push(value:Float, peak:Float) {
 		history.push(value);
 		if (history.length > HISTORY_MAX) history.shift();
 
+		maxValue = Math.max(peak, value);
+		minValue = Math.min(minValue, value);
+
 		graphics.clear();
+		graphics.lineStyle(1, 0xFFFFFF, 1, false, null, null, JointStyle.MITER, 255);
 
-		// axes
-		graphics.lineStyle(1, 0xFFFFFF, 0.5);
-		graphics.moveTo(4, 0);
-		graphics.lineTo(4, axisHeight);
-		graphics.lineTo(4 + axisWidth, axisHeight);
-
-		graphics.lineStyle(1, 0xFFFFFF, 1);
-		final scale:Float = axisHeight / Math.max(max, 1);
+		final range:Float = Math.max(maxValue - minValue, maxValue * 0.1);
+		final scale:Float = range > 0 ? axisHeight / range : 0;
 		final step:Float = (axisWidth - 2) / (HISTORY_MAX - 1);
 		for (i => point in history) {
-			final py:Float = axisHeight - point * scale;
-			if (i == 0) graphics.moveTo(4, py);
-			graphics.lineTo(5 + i * step, py);
+			final py:Float = axisHeight - (point - minValue) * scale - 1;
+			if (i == 0) graphics.moveTo(axis.x, py);
+			graphics.lineTo(axis.x + 1 + i * step, py);
 		}
 	}
 

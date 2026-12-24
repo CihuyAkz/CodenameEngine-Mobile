@@ -40,6 +40,7 @@ class Options
 	// V-Slice styled debug display: 0 = off, 1 = simple, 2 = advanced
 	public static var debugDisplay:Int = 0;
 	public static var debugDisplayBGOpacity:Int = 50;
+	public static var debugDisplayScale:Int = 100;
 	public static var autoPause:Bool = true;
 	public static var antiCrash:Bool = true;
 	public static var hapticsMode:String = "All";
