@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # true hanya jika secret PATCH_TOKEN (PAT dengan scope "repo" + "workflow") sudah dibuat.
+  # true hanya jika secret REPO_TOKEN (PAT dengan scope "repo" + "workflow") sudah dibuat.
   # GITHUB_TOKEN bawaan DITOLAK GitHub saat push yang mengubah .github/workflows/*.
   HAS_PAT: ${{ secrets.REPO_TOKEN != '' }}
 
@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          token: ${{ secrets.PATCH_TOKEN || github.token }}
+          token: ${{ secrets.REPO_TOKEN || github.token }}
 
       - name: Configure Git
         run: |
@@ -93,9 +93,9 @@ jobs:
         run: |
           if grep -qE '^diff --git a/\.github/workflows/' "$RUNNER_TEMP/input.patch"; then
             if [ "$HAS_PAT" = "true" ]; then
-              echo "Patch menyentuh .github/workflows/ -> push memakai PATCH_TOKEN."
+              echo "Patch menyentuh .github/workflows/ -> push memakai REPO_TOKEN."
             else
-              echo "::warning::Patch menyentuh .github/workflows/ tetapi secret PATCH_TOKEN belum ada. Bagian workflow DILEWATI (GITHUB_TOKEN tidak boleh mengubah workflow). Buat PAT (scope repo + workflow) dan simpan sebagai secret PATCH_TOKEN untuk mengaktifkannya."
+              echo "::warning::Patch menyentuh .github/workflows/ tetapi secret REPO_TOKEN belum ada. Bagian workflow DILEWATI (GITHUB_TOKEN tidak boleh mengubah workflow). Buat PAT (scope repo + workflow) dan simpan sebagai secret REPO_TOKEN untuk mengaktifkannya."
             fi
           fi
 
