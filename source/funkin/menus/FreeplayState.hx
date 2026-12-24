@@ -142,8 +142,6 @@ class FreeplayState extends MusicBeatState
 	function applyStyle() {
 		if (Options.freeplayStyle != "V-Slice" || songs.length == 0 || !VSliceFreeplayView.available()) return;
 		insert(members.indexOf(scoreText) + 1, vsliceView = new VSliceFreeplayView(this));
-		remove(coopText, true);
-		add(coopText);
 		setOldSchoolVisible(false);
 	}
 
@@ -332,7 +330,7 @@ class FreeplayState extends MusicBeatState
 			if (FlxG.keys.justPressed.END) changeSelection(songs.length - 1 - curSelected);
 
 			changeDiff((controls.LEFT_P ? -1 : 0) + (controls.RIGHT_P ? 1 : 0) + (TouchUtil.swipeLeft ? -1 : 0) + (TouchUtil.swipeRight ? 1 : 0));
-			changeCoopMode((controls.CHANGE_MODE || (vslice ? vsliceView.tappedCoop() : TouchUtil.tappedOn(coopText)) ? 1 : 0)); // TODO: make this configurable
+			changeCoopMode((controls.CHANGE_MODE || (!vslice && TouchUtil.tappedOn(coopText)) ? 1 : 0)); // TODO: make this configurable
 			// putting it before so that its actually smooth
 
 			if (!vslice && TouchUtil.tappedOn(diffText)) {
@@ -341,6 +339,8 @@ class FreeplayState extends MusicBeatState
 			}
 
 			if (vslice) {
+				var mode = vsliceView.tappedMode();
+				if (mode != 0) vsliceView.stepMode(mode);
 				var arrow = vsliceView.tappedDiff();
 				if (arrow != 0) changeDiff(arrow);
 				var entry = vsliceView.tappedSong();
@@ -374,9 +374,6 @@ class FreeplayState extends MusicBeatState
 
 		if (vslice) {
 			setOldSchoolVisible(false);
-			// Codename-only modes: show the label only while one is active
-			coopText.visible = curCoopMode != 0;
-			coopText.setPosition(16, FlxG.height - 30);
 		}
 
 		#if PRELOAD_ALL

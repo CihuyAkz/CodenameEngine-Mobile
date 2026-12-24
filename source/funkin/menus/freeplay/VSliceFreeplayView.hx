@@ -9,10 +9,12 @@ import flixel.util.FlxSpriteUtil;
 import flixel.util.FlxTimer;
 import funkin.backend.chart.ChartData.ChartMetaData;
 import funkin.backend.system.Conductor;
+import funkin.backend.system.Flags;
 import funkin.backend.utils.ScreenUtil;
 import funkin.game.HealthIcon;
 import funkin.mobile.TouchUtil;
 import funkin.savedata.FunkinSave;
+import funkin.savedata.FunkinSave.HighscoreChange;
 import openfl.display.BlendMode;
 import openfl.geom.Rectangle;
 
@@ -63,6 +65,46 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 	var confirmed:Bool = false;
 	var lastBeat:Int = -1;
 	var lastSong:String = null;
+	var albumId:String = 'volume1';
+	var starCount:Int = -1;
+
+	var modeLeft:FlxSprite;
+	var modeRight:FlxSprite;
+	var modeTitle:FlxSprite;
+	var modeDots:Array<FlxSprite> = [];
+	var shownMode:Int = -1;
+	static final MODE_IMAGES = ['solo', 'opponent', 'coop', 'coop-swap'];
+
+	/** Base game difficulty ratings (easy, normal, hard) and albums. */
+	static final BASE_SONGS:Map<String, {r:Array<Int>, album:String}> = [
+		'2hot' => {r: [3, 4, 5], album: 'volume3'},
+		'blammed' => {r: [1, 2, 3], album: 'volume1'},
+		'blazin' => {r: [3, 4, 5], album: 'volume3'},
+		'bopeebo' => {r: [1, 1, 2], album: 'volume1'},
+		'cocoa' => {r: [1, 2, 2], album: 'volume1'},
+		'dadbattle' => {r: [1, 2, 3], album: 'volume1'},
+		'darnell' => {r: [2, 3, 4], album: 'volume3'},
+		'eggnog' => {r: [1, 2, 3], album: 'volume1'},
+		'fresh' => {r: [1, 1, 2], album: 'volume1'},
+		'guns' => {r: [3, 4, 5], album: 'volume2'},
+		'high' => {r: [1, 2, 3], album: 'volume1'},
+		'lit-up' => {r: [2, 3, 4], album: 'volume3'},
+		'milf' => {r: [2, 3, 4], album: 'volume1'},
+		'monster' => {r: [1, 2, 2], album: 'volume2'},
+		'philly-nice' => {r: [1, 2, 3], album: 'volume1'},
+		'pico' => {r: [1, 2, 2], album: 'volume1'},
+		'roses' => {r: [2, 3, 4], album: 'volume2'},
+		'satin-panties' => {r: [1, 2, 2], album: 'volume1'},
+		'senpai' => {r: [1, 2, 3], album: 'volume2'},
+		'south' => {r: [1, 2, 2], album: 'volume1'},
+		'spaghetti' => {r: [2, 3, 5], album: 'spaghetti'},
+		'spookeez' => {r: [1, 1, 2], album: 'volume1'},
+		'stress' => {r: [3, 4, 5], album: 'volume2'},
+		'thorns' => {r: [2, 3, 4], album: 'volume2'},
+		'tutorial' => {r: [0, 0, 1], album: 'volume1'},
+		'ugh' => {r: [2, 3, 4], album: 'volume2'},
+		'winter-horrorland' => {r: [1, 2, 2], album: 'volume2'}
+	];
 
 	static final FILTERS = ['#', 'fav', 'ALL', 'AB', 'CD', 'EH', 'IL', 'MN', 'OR', 'S', 'T', 'UZ'];
 
@@ -139,7 +181,7 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		add(cardGlow);
 
 		// Boyfriend DJ
-		dj = atlas('freeplay/freeplay-boyfriend', djX + 640, 366);
+		dj = atlas('freeplay/freeplay-boyfriend', djX, 0, true);
 		for (anim in [['intro', 'Intro'], ['idle', 'Idle'], ['confirm', 'Confirm']])
 			dj.anim.addByFrameLabel(anim[0], anim[1], 24, anim[0] == 'idle');
 		dj.anim.play('intro', true);
@@ -165,10 +207,10 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		album.anim.addByFrameLabel('idle', 'idle', 24, true);
 		album.visible = false;
 		add(album);
+		setAlbumArt(albumId);
 		stars = atlas('freeplay/freeplayStars', FlxG.width - 330 - notch, 209);
 		stars.anim.addBySymbol('stars', 'diff stars', 24, false);
-		stars.anim.play('stars', true);
-		stars.anim.pause();
+		stars.anim.play('stars', true, false, 1500);
 		stars.visible = false;
 		add(stars);
 		albumTitle = sparrow('freeplay/albumRoll/volume1-text', FlxG.width - 355 - notch, 500);
@@ -200,6 +242,16 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		arrowLeft = selector(djX + 20, false);
 		arrowRight = selector(djX + 325, true);
 
+		// Solo / opponent selector, laid out like the "Enemy Mode" V-Slice mod
+		modeLeft = modeArrow(djX + 20, false);
+		modeRight = modeArrow(djX + 340, true);
+		add(modeTitle = new FlxSprite());
+		for (i in 0...MODE_IMAGES.length) {
+			var dot = image('freeplay/seperator');
+			modeDots.push(dot);
+			add(dot);
+		}
+
 		add(solid(0, -100, FlxG.width, 164, FlxColor.BLACK));
 		add(text(Math.max(notch, 8), 8, 0, "FREEPLAY", 48));
 		ostName = text(8 - notch, 8, FlxG.width - 16, "OFFICIAL OST", 48);
@@ -211,7 +263,8 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		var lettersX = cutout * 0.75 + 400;
 		for (i in 0...5) {
 			if (i < 4) add(image('freeplay/seperator', lettersX + i * 80 + 60, 95));
-			var letter = atlas('freeplay/sortedLetters', lettersX + 50 + i * 80, 125);
+			var letter = atlas('freeplay/sortedLetters', lettersX + 50 + i * 80, 125, true);
+			letter.postStageMatrixApply = Flags.USE_LEGACY_FLXANIMATE_STAGE_MATRIX;
 			for (name in FILTERS) letter.anim.addBySymbol(name, '$name move', 24, false);
 			if (i != 2) letter.scale.set(0.8, 0.8);
 			letters.push(letter);
@@ -335,7 +388,7 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		setCardVisible(false);
 		FlxTween.tween(pinkBack, {x: -pinkBack.width}, 0.4, {ease: FlxEase.quadIn});
 		FlxTween.tween(backImage, {x: FlxG.width * 1.5}, 0.4, {ease: FlxEase.quadIn});
-		for (item in [dj, album, stars, albumTitle])
+		for (item in [dj, album, stars, albumTitle, modeLeft, modeRight, modeTitle].concat(modeDots))
 			FlxTween.tween(item, {y: item.y + FlxG.height}, 0.4, {ease: FlxEase.backIn});
 		new FlxTimer().start(0.45, (_) -> done());
 	}
@@ -375,10 +428,15 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		return spr;
 	}
 
-	static function atlas(key:String, x:Float, y:Float):FunkinSprite
+	/**
+	 * `FunkinSprite` applies the stage matrix by default, the base game only does for the DJ.
+	 */
+	static function atlas(key:String, x:Float, y:Float, stageMatrix:Bool = false):FunkinSprite
 	{
 		var spr = new FunkinSprite(x, y);
 		spr.frames = Paths.getAnimateAtlasAlt(Paths.getPath('images/$key'));
+		spr.applyStageMatrix = stageMatrix;
+		spr.postStageMatrixApply = false;
 		return spr;
 	}
 
@@ -489,9 +547,128 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		return 0;
 	}
 
-	/** Tapping the DJ cycles co-op / opponent mode (the base game has no such mode). */
-	public function tappedCoop():Bool
-		return TouchUtil.tapped && TouchUtil.x < 320 + cutout && TouchUtil.y > 520;
+	function modeArrow(x:Float, flipped:Bool):FlxSprite
+	{
+		var arrow = image('menus/freeplayModes/arrow', x, 195);
+		arrow.scale.set(0.5, 0.5);
+		arrow.updateHitbox();
+		arrow.flipX = flipped;
+		add(arrow);
+		return arrow;
+	}
+
+	/** Values of `curCoopMode` that can be picked for the selected song. */
+	function availableModes():Array<Int>
+	{
+		var coop = state.curSong.coopAllowed, enemy = state.curSong.opponentModeAllowed;
+		var list = [0];
+		if (enemy) list.push(1);
+		// co-op needs two sets of keys, so it is desktop only
+		#if !mobile
+		if (coop) {
+			list.push(enemy ? 2 : 1);
+			if (enemy) list.push(3);
+		}
+		#end
+		return list;
+	}
+
+	/** -1 / 1 when a mode arrow is tapped, else 0. */
+	public function tappedMode():Int
+	{
+		if (!modeLeft.visible) return 0;
+		if (TouchUtil.tappedOn(modeLeft)) return -1;
+		if (TouchUtil.tappedOn(modeRight)) return 1;
+		return 0;
+	}
+
+	public function stepMode(change:Int)
+	{
+		var modes = availableModes();
+		var index = Std.int(Math.max(0, modes.indexOf(state.curCoopMode)));
+		var target = modes[FlxMath.wrap(index + change, 0, modes.length - 1)];
+		state.changeCoopMode(target - state.curCoopMode);
+		CoolUtil.playMenuSFX(SCROLL, 0.5);
+	}
+
+	function updateModeSelector()
+	{
+		var modes = availableModes();
+		var show = modes.length > 1 && !confirmed;
+		modeLeft.visible = modeRight.visible = modeTitle.visible = show;
+
+		// image index: songs without opponent mode use 1 for co-op
+		var mode = Std.int(Math.min(state.curSong.opponentModeAllowed ? state.curCoopMode : state.curCoopMode * 2, MODE_IMAGES.length - 1));
+		if (shownMode != mode) {
+			shownMode = mode;
+			modeTitle.loadGraphic(Paths.image('menus/freeplayModes/${MODE_IMAGES[mode]}'));
+			modeTitle.updateHitbox();
+		}
+		var center = (modeLeft.x + modeRight.x + modeRight.width) / 2;
+		if (!exiting) modeTitle.setPosition(center - modeTitle.width / 2, modeLeft.y + (modeLeft.height - modeTitle.height) / 2);
+
+		for (i => dot in modeDots) {
+			dot.visible = show && i < modes.length;
+			if (!exiting) dot.setPosition(center + (i - modes.length / 2) * 30, modeLeft.y + 66);
+			dot.color = i == modes.indexOf(state.curCoopMode) ? 0xFFFAFAFA : 0xFF484848;
+		}
+	}
+
+	/** Rating from `customValues.ratings` in meta.json, else the base game's. */
+	static function rating(song:ChartMetaData, diff:String):Int
+	{
+		var custom:Dynamic = song.customValues != null ? Reflect.field(song.customValues, 'ratings') : null;
+		var value:Dynamic = custom != null ? Reflect.field(custom, diff) : null;
+		if (value != null) return Std.int(FlxMath.bound(Std.parseFloat('$value'), 0, 99));
+		var base = BASE_SONGS.get(baseKey(song));
+		var index = ['easy', 'normal', 'hard'].indexOf(diff);
+		return base != null && index >= 0 ? base.r[index] : 0;
+	}
+
+	static function baseKey(song:ChartMetaData):String
+		return StringTools.replace(song.name.toLowerCase(), ' ', '-');
+
+	static function albumOf(song:ChartMetaData):String
+	{
+		var custom:Dynamic = song.customValues != null ? Reflect.field(song.customValues, 'album') : null;
+		if (custom != null) return '$custom';
+		var base = BASE_SONGS.get(baseKey(song));
+		return base != null ? base.album : 'volume1';
+	}
+
+	/** The atlas only holds a placeholder, swap in the album cover. */
+	function setAlbumArt(id:String)
+	{
+		var symbol = album.library.getSymbol('album art placeholder');
+		if (symbol == null) return;
+		var frame = FlxG.bitmap.add(Paths.image('freeplay/albumRoll/$id')).imageFrame.frame;
+		for (element in symbol.timeline.getElementsAtIndex(0))
+			element.toAtlasInstance().replaceFrame(frame, true);
+	}
+
+	function updateAlbum(song:ChartMetaData)
+	{
+		var id = albumOf(song);
+		if (id == albumId || !Assets.exists(Paths.image('freeplay/albumRoll/$id'))) return;
+		albumId = id;
+		setAlbumArt(id);
+		if (!Assets.exists(Paths.image('freeplay/albumRoll/$id-text'))) return;
+		albumTitle.frames = Paths.getSparrowAtlas('freeplay/albumRoll/$id-text');
+		albumTitle.animation.destroyAnimations();
+		albumTitle.animation.addByPrefix('switch', 'switch0', 24, false);
+		albumTitle.animation.play('switch');
+	}
+
+	/** The stars atlas has 100 looping frames per rating, frame 1500 is empty. */
+	function updateStars(value:Int)
+	{
+		var count = Std.int(Math.min(value, 15));
+		var start = count > 0 ? (count - 1) * 100 : 1500;
+		if (count != starCount || (count > 0 && (stars.anim.finished || stars.anim.curAnim.curFrame >= count * 100))) {
+			starCount = count;
+			stars.anim.play('stars', true, false, start);
+		}
+	}
 
 	function updateDots()
 	{
@@ -518,6 +695,16 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 			dotPulse.setPosition(current.x + (current.width - dotPulse.width) / 2, current.y + (current.height - dotPulse.height) / 2);
 			dotPulse.color = current.color;
 		}
+	}
+
+	/** Highscore changes matching the picked mode, like `FreeplayState.updateScore`. */
+	function modeChanges(song:ChartMetaData):Array<HighscoreChange>
+	{
+		var mode = song.opponentModeAllowed ? state.curCoopMode : state.curCoopMode * 2;
+		var changes:Array<HighscoreChange> = [];
+		if (mode >= 2 && song.coopAllowed) changes.push(CCoopMode);
+		if (mode % 2 == 1) changes.push(COpponentMode);
+		return changes;
 	}
 
 	public function refresh(elapsed:Float)
@@ -577,8 +764,14 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		}
 
 		updateDots();
+		updateModeSelector();
 
 		var diff = state.curDifficulties.length > 0 ? state.curDifficulties[state.curDifficulty].toLowerCase() : "";
+		for (i => capsule in capsules)
+			if (capsule != null && capsule.visible)
+				capsule.setRating(rating(i == state.curSelected ? song : state.songs[i], diff));
+		updateStars(rating(song, diff));
+		if (!exiting) updateAlbum(song);
 		var current = difficulty(diff);
 		for (spr in diffSprites) if (spr != null) spr.visible = spr == current;
 		if (current != null) current.setPosition(cutout * 0.44 + 90, 80);
@@ -600,10 +793,10 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 			i--;
 		}
 
-		var key = '${song.name}:$diff';
+		var key = '${song.name}:$diff:${state.curCoopMode}';
 		if (lastSong != key) {
 			lastSong = key;
-			var data = FunkinSave.getSongHighscore(song.name, state.curDifficulties.length > 0 ? state.curDifficulties[state.curDifficulty] : "", song.variant, []);
+			var data = FunkinSave.getSongHighscore(song.name, state.curDifficulties.length > 0 ? state.curDifficulties[state.curDifficulty] : "", song.variant, modeChanges(song));
 			percent.text = Std.int(Math.max(0, data.accuracy) * 100) + "%";
 		}
 	}
@@ -618,6 +811,8 @@ class VSliceCapsule extends FlxTypedSpriteGroup<FlxSprite>
 	var icon:FlxSprite;
 	var selected:Null<Bool> = null;
 	var heart:FlxSprite;
+	var ratingDigits:Array<FlxSprite> = [];
+	var shownRating:Int = 0;
 
 	public function new(?song:ChartMetaData)
 	{
@@ -647,9 +842,13 @@ class VSliceCapsule extends FlxTypedSpriteGroup<FlxSprite>
 		var bpmX = Math.floor(bpm / 100) == 1 ? 186 : 191;
 		for (i => divisor in [100, 10, 1])
 			add(number('smallnumbers', bpmX + i * 11, 88.5, Std.int(bpm / divisor) % 10));
-		// Codename songs have no difficulty rating, so this shows 00 like unrated base game songs
-		for (i in 0...2)
-			add(number('bignumbers', 466 + i * 30, 32, 0));
+		for (i in 0...2) {
+			var digit = number('bignumbers', 466 + i * 30, 32, 0);
+			for (name in @:privateAccess VSliceFreeplayView.NUMBERS)
+				digit.animation.addByPrefix(name, name, 24, false);
+			ratingDigits.push(digit);
+			add(digit);
+		}
 
 		label = new FlxText(capsule.width * 0.26, 45, 0, song.displayName, 32);
 		label.font = Paths.font("5by7.ttf");
@@ -711,9 +910,19 @@ class VSliceCapsule extends FlxTypedSpriteGroup<FlxSprite>
 		return 'LOSS rank';
 	}
 
+	// `exists`, not `visible`: showing the capsule group resets every child's `visible`
 	public function setFavorite(value:Bool)
 	{
-		if (heart != null) heart.visible = value;
+		if (heart != null) heart.exists = value;
+	}
+
+	public function setRating(value:Int)
+	{
+		if (value == shownRating || ratingDigits.length < 2) return;
+		shownRating = value;
+		var names = @:privateAccess VSliceFreeplayView.NUMBERS;
+		ratingDigits[0].animation.play(names[Std.int(value / 10)], true);
+		ratingDigits[1].animation.play(names[value % 10], true);
 	}
 
 	static function number(sheet:String, x:Float, y:Float, value:Int):FlxSprite
