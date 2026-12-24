@@ -315,6 +315,12 @@ class PlayState extends MusicBeatState
 
 	public var hitbox:funkin.mobile.Hitbox;
 	public var mobileArrows:Bool = false;
+	/**
+	 * Camera for the strumlines in the Arrows scheme. Scripts don't move or zoom it.
+	 */
+	var mobileStrumCamera:HudCamera = null;
+	var mobileStrumCameras:Array<FlxCamera> = null;
+	var mobileStrumLocks:Map<Strum, Array<Float>> = new Map();
 	public var mobilePauseCircle:FlxSprite;
 	/**
 	 * Camera for the HUD (notes, misses).
@@ -728,6 +734,11 @@ class PlayState extends MusicBeatState
 
 		#if mobile
 		mobileArrows = funkin.mobile.Hitbox.isArrowsMode();
+		if (mobileArrows) {
+			FlxG.cameras.add(mobileStrumCamera = new HudCamera(), false);
+			mobileStrumCamera.bgColor.alpha = 0;
+			mobileStrumCameras = [mobileStrumCamera];
+		}
 		#end
 		downscroll = Options.downscroll #if mobile || mobileArrows #end;
 
@@ -1021,7 +1032,7 @@ class PlayState extends MusicBeatState
 			add(hitbox);
 		}
 		hitbox.arrowTargets = getMobileArrowTargets;
-		hitbox.arrowCamera = camHUD;
+		hitbox.arrowCamera = mobileStrumCamera != null ? mobileStrumCamera : camHUD;
 		hitbox.lanesMode = funkin.mobile.Hitbox.isLanesMode();
 		hitbox.extraKey = funkin.mobile.Hitbox.getExtraKey();
 		applyMobileArrowsLayout();
@@ -1073,6 +1084,53 @@ class PlayState extends MusicBeatState
 				continue;
 			}
 			layoutMobilePlayerLine(strLine, area.left, area.right);
+		}
+		recordMobileStrumLocks();
+		lockMobileStrums();
+	}
+
+	function recordMobileStrumLocks() {
+		for (strLine in strumLines.members) {
+			if (strLine == null) continue;
+			for (strum in strLine.members) {
+				if (strum == null) continue;
+				var old = mobileStrumLocks[strum];
+				// the player's scale is kept from the first layout, the opponent's is set by the layout
+				var keepScale = old != null && !strLine.cpu;
+				mobileStrumLocks[strum] = [strum.x, strum.y, keepScale ? old[2] : strum.scale.x, keepScale ? old[3] : strum.scale.y];
+			}
+		}
+	}
+
+	/**
+	 * Arrows scheme: puts the strums back, so scripts and modcharts can't move them.
+	 */
+	function lockMobileStrums() {
+		if (mobileStrumCamera == null || strumLines == null) return;
+
+		// still follow the HUD being hidden or faded (cutscenes, etc.)
+		mobileStrumCamera.downscroll = downscroll;
+		mobileStrumCamera.visible = camHUD.visible;
+		mobileStrumCamera.alpha = camHUD.alpha;
+
+		for (strLine in strumLines.members) {
+			if (strLine == null) continue;
+			strLine.cameras = mobileStrumCameras;
+			for (strum in strLine.members) {
+				if (strum == null) continue;
+				var lock = mobileStrumLocks[strum];
+				if (lock == null) continue;
+				strum.cameras = mobileStrumCameras;
+				strum.scrollFactor.set();
+				strum.angle = 0;
+				if (strum.scale.x != lock[2] || strum.scale.y != lock[3]) {
+					strum.scale.set(lock[2], lock[3]);
+					strum.updateHitbox();
+					strum.centerOffsets();
+					strum.centerOrigin();
+				}
+				strum.setPosition(lock[0], lock[1]);
+			}
 		}
 	}
 
@@ -1737,13 +1795,18 @@ class PlayState extends MusicBeatState
 			endSong();
 		#end
 
+		// before the notes follow the strums
+		lockMobileStrums();
+
 		super.update(elapsed);
 
 		scripts.callOne("postUpdate", elapsed);
+		lockMobileStrums();
 	}
 
 	override function draw() {
 		var e = scripts.event("draw", EventManager.get(DrawEvent).recycle());
+		lockMobileStrums();
 		if (!e.cancelled)
 			super.draw();
 		scripts.event("postDraw", e);

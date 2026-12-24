@@ -13,7 +13,7 @@ import funkin.backend.scripting.ModSubState;
  * - swipe up / down: DOWN / UP (dragging scrolls, like the engine menus)
  * - swipe left / right: LEFT / RIGHT
  * - tap: ENTER
- * - swipe from the left edge, or Android back: ESCAPE
+ * - swipe from the left edge: ESCAPE (Android back is handled by `AndroidBack`)
  * - long press: mod switcher
  */
 class ModGestures extends FlxBasic
@@ -39,10 +39,6 @@ class ModGestures extends FlxBasic
 		// gestures are read after the game updated, keys are pressed before the next update
 		FlxG.signals.postUpdate.add(readGestures);
 		FlxG.signals.preUpdate.add(sendKeys);
-
-		#if android
-		FlxG.android.preventDefaultKeys = [flixel.input.android.FlxAndroidKey.BACK];
-		#end
 	}
 
 	// built-in substates (mod switcher, transitions...) handle touch on their own
@@ -59,11 +55,6 @@ class ModGestures extends FlxBasic
 			queue.resize(0);
 			return;
 		}
-
-		#if android
-		if (FlxG.android.justReleased.BACK)
-			push(ESCAPE);
-		#end
 
 		if (TouchUtil.swipeBack)
 			push(ESCAPE);
@@ -123,9 +114,6 @@ class ModGestures extends FlxBasic
 		if (instance == this)
 		{
 			instance = null;
-			#if android
-			FlxG.android.preventDefaultKeys = [];
-			#end
 		}
 		super.destroy();
 	}

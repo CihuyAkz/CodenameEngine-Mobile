@@ -202,6 +202,9 @@ class Main extends Sprite
 			if (state != null) Logs.trace('Creating state: ' + Type.getClassName(Type.getClass(state)), VERBOSE);
 		});
 		applyImmersive();
+		#if android
+		funkin.mobile.AndroidBack.init();
+		#end
 		updateMobileFramerateScale();
 		Lib.current.stage.addEventListener(openfl.events.Event.RESIZE, (_) -> updateMobileFramerateScale());
 		Lib.current.stage.addEventListener(openfl.events.MouseEvent.MOUSE_DOWN, (_) -> recoverFocus());
