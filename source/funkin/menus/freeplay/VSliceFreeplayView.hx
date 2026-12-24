@@ -97,7 +97,8 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		add(solid(0, 0, FlxG.width, FlxG.height, FlxColor.BLACK));
 
 		// backing card
-		pinkBack = image('freeplay/pinkBack');
+		// Used as an alpha mask below, so its pixels must stay readable.
+		pinkBack = new FlxSprite().loadGraphic(readableBitmap('freeplay/pinkBack'));
 		pinkBack.setGraphicSize(Std.int(pinkBack.width + cutout), Std.int(pinkBack.height));
 		pinkBack.updateHitbox();
 		pinkBack.color = 0xFFFFD4E9;
@@ -388,10 +389,17 @@ class VSliceFreeplayView extends FlxTypedGroup<FlxBasic>
 		return item;
 	}
 
+	/**
+	 * Uncached CPU copy. GPU-only bitmaps (default on Android) have no `image`,
+	 * so `copyChannel` crashes and `fillRect` silently does nothing on them.
+	 */
+	static function readableBitmap(key:String):openfl.display.BitmapData
+		return openfl.utils.Assets.getBitmapData(Paths.image(key), false, false, false);
+
 	/** Same cut as the base game's AngleMask shader, baked into a copy of the bitmap. */
 	static function cutAngle(sprite:FlxSprite, endX:Float)
 	{
-		var bitmap = openfl.utils.Assets.getBitmapData(Paths.image('freeplay/freeplayBGweek1-bf'), false).clone();
+		var bitmap = readableBitmap('freeplay/freeplayBGweek1-bf');
 		for (row in 0...bitmap.height)
 			bitmap.fillRect(new Rectangle(0, row, Math.ceil(endX * row / bitmap.height), 1), FlxColor.TRANSPARENT);
 		sprite.loadGraphic(bitmap);
