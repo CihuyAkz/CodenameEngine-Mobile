@@ -39,7 +39,9 @@ class ModSubState extends MusicBeatSubstate {
 	public override function createPost() {
 		super.createPost();
 		#if mobile
-		addBackButton();
+		// the parent state already handles back gestures
+		if (funkin.mobile.ModGestures.instance == null)
+			addBackButton();
 		#end
 	}
 }

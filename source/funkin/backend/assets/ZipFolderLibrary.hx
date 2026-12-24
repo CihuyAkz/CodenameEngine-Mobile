@@ -158,6 +158,8 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 	public function __parseAsset(asset:String):Bool {
 		if (!asset.startsWith(prefix)) return false;
 		_parsedAsset = asset.substr(prefix.length);
+		// folders forgive "a//b" paths, zip entry lookups don't
+		while (_parsedAsset.indexOf("//") >= 0) _parsedAsset = StringTools.replace(_parsedAsset, "//", "/");
 		if (ModsFolder.useLibFile) {
 			var file = new haxe.io.Path(_parsedAsset);
 			if(file.file.startsWith("LIB_")) {

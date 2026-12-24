@@ -39,7 +39,15 @@ class ModState extends MusicBeatState {
 	public override function createPost() {
 		super.createPost();
 		#if mobile
-		addBackButton();
+		add(new funkin.mobile.ModGestures(openModSwitcher));
 		#end
 	}
+
+	#if mobile
+	function openModSwitcher() {
+		persistentUpdate = false;
+		persistentDraw = true;
+		openSubState(new funkin.menus.ModSwitchMenu());
+	}
+	#end
 }
