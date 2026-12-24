@@ -13,6 +13,13 @@ SDL_SYSTEM="$LIME_PATH/project/src/backend/sdl/SDLSystem.cpp"
 JNI_SOURCE="$LIME_PATH/project/src/system/JNI.cpp"
 APPLE_SYSTEM="$LIME_PATH/project/src/system/System.mm"
 
+# cne-lime 94e7e34: these getters return Bool while their fields are Null<Bool>,
+# which hxcpp turns into ambiguous C++. Does nothing once lime is fixed.
+AUDIO_MANAGER="$LIME_PATH/src/lime/media/AudioManager.hx"
+if [ -f "$AUDIO_MANAGER" ]; then
+	perl -pi -e 's/(function get___(?:disconnectExt|deviceClock)Supported\(\)):Bool/$1:Null<Bool>/' "$AUDIO_MANAGER"
+fi
+
 for file in "$BINDINGS" "$BUILD_XML"; do
 	if [ ! -f "$file" ]; then
 		echo "$file was not found."

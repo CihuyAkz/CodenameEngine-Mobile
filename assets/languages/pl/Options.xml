@@ -77,6 +77,14 @@
 		<str id="week6PixelPerfect-name">Perfekcyjne Piksele</str>
 		<str id="week6PixelPerfect-desc">Jeśli włączone, Tydzień 6 będzie miał efekt perfekcyjnych pikseli, ustawiający każdy piksel na ekranie.</str>
 
+		<str id="debugDisplay-name">Ekran debugowania</str>
+		<str id="debugDisplay-desc">Pokazuje ekran debugowania w stylu V-Slice (FPS i pamięć) zamiast licznika FPS.</str>
+		<str id="debugDisplay-off">Wył.</str>
+		<str id="debugDisplay-simple">Prosty</str>
+		<str id="debugDisplay-advanced">Zaawansowany</str>
+		<str id="debugDisplayBGOpacity-name">Krycie ekranu debugowania</str>
+		<str id="debugDisplayBGOpacity-desc">Krycie tła ekranu debugowania.</str>
+
 		<str id="flashingMenu-name">Migające Menu</str>
 		<str id="flashingMenu-desc">Jeśli wyłączone, tło menu głównego nie będzie migać kolorów po wybraniu opcji. Inne migania będą znacznie wolniejsze.</str>
 

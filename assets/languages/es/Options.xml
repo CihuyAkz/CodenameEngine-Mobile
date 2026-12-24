@@ -73,6 +73,14 @@
 		<str id="framerate-name">FPS</str>
 		<str id="framerate-desc">Yo creo que se explica sólo.</str>
 
+		<str id="debugDisplay-name">Pantalla de depuración</str>
+		<str id="debugDisplay-desc">Muestra una pantalla de depuración estilo V-Slice (FPS y memoria) en lugar del contador de FPS.</str>
+		<str id="debugDisplay-off">No</str>
+		<str id="debugDisplay-simple">Simple</str>
+		<str id="debugDisplay-advanced">Avanzada</str>
+		<str id="debugDisplayBGOpacity-name">Opacidad de depuración</str>
+		<str id="debugDisplayBGOpacity-desc">Opacidad del fondo de la pantalla de depuración.</str>
+
 		<str id="flashingMenu-name">Luces Intermitentes</str>
 		<str id="flashingMenu-desc">Si está desactivado, el menú no parpadeará, y otros parpadeos serán más lentos.</str>
 

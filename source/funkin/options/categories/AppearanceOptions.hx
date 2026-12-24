@@ -22,6 +22,14 @@ class AppearanceOptions extends TreeMenuScreen {
 		#if !mobile
 		add(new Checkbox(getNameID('fpsCounter'), getDescID('fpsCounter'), 'fpsCounter', __changeFPSCounter));
 		#end
+		add(new ArrayOption(getNameID('debugDisplay'), getDescID('debugDisplay'),
+			[0, 1, 2], [getID('debugDisplay-off'), getID('debugDisplay-simple'), getID('debugDisplay-advanced')],
+			'debugDisplay'
+		));
+		add(new NumOption(getNameID('debugDisplayBGOpacity'), getDescID('debugDisplayBGOpacity'),
+			0, 100, 10,
+			'debugDisplayBGOpacity'
+		));
 		add(new Checkbox(getNameID('flashingMenu'), getDescID('flashingMenu'), 'flashingMenu'));
 		add(new Checkbox(getNameID('colorHealthBar'), getDescID('colorHealthBar'), 'colorHealthBar'));
 		add(new Checkbox(getNameID('week6PixelPerfect'), getDescID('week6PixelPerfect'), 'week6PixelPerfect'));

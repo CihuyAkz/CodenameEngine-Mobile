@@ -13,6 +13,7 @@ import funkin.backend.assets.AssetSource;
 import funkin.backend.assets.AssetsLibraryList;
 import funkin.backend.assets.ModsFolder;
 import funkin.backend.system.console.ConsoleUI;
+import funkin.backend.system.framerate.DebugDisplay;
 import funkin.backend.system.framerate.Framerate;
 import funkin.backend.system.framerate.SystemInfo;
 import funkin.backend.system.modules.*;
@@ -48,6 +49,7 @@ class Main extends Sprite
 	public static var scaleMode:FunkinRatioScaleMode;
 	#if !web
 	public static var framerateSprite:Framerate;
+	public static var debugDisplay:DebugDisplay;
 	#end
 
 	var gameWidth:Int = 1280; // Width of the game in pixels (might be less / more in actual pixels).
@@ -102,6 +104,7 @@ class Main extends Sprite
 
 		#if !web
 		addChild(framerateSprite = new Framerate());
+		addChild(debugDisplay = new DebugDisplay());
 		SystemInfo.init();
 		#end
 
@@ -402,8 +405,13 @@ class Main extends Sprite
 		}
 		#end
 
-		if (PlayerSettings.solo.controls.FPS_COUNTER && Options.fpsCounter)
-			Framerate.debugMode = (Framerate.debugMode + 1) % 3;
+		if (PlayerSettings.solo.controls.FPS_COUNTER) {
+			// with the V-Slice debug display on, the key switches between simple and advanced
+			if (Options.debugDisplay > 0)
+				Options.debugDisplay = Options.debugDisplay == 1 ? 2 : 1;
+			else if (Options.fpsCounter)
+				Framerate.debugMode = (Framerate.debugMode + 1) % 3;
+		}
 	}
 
 	private static function onStateSwitchPost() {

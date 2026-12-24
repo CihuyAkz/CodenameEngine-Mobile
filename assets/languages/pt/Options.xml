@@ -75,6 +75,14 @@
 		<str id="framerate-name">FPS</str>
 		<str id="framerate-desc">Quadros Por Segundo, se quiser. Explica-se a sí próprio, certo?</str>
 
+		<str id="debugDisplay-name">Tela de depuração</str>
+		<str id="debugDisplay-desc">Mostra uma tela de depuração no estilo V-Slice (FPS e memória) no lugar do contador de FPS.</str>
+		<str id="debugDisplay-off">Não</str>
+		<str id="debugDisplay-simple">Simples</str>
+		<str id="debugDisplay-advanced">Avançada</str>
+		<str id="debugDisplayBGOpacity-name">Opacidade da depuração</str>
+		<str id="debugDisplayBGOpacity-desc">Opacidade do fundo da tela de depuração.</str>
+
 		<str id="flashingMenu-name">Luzes Intermitentes</str>
 		<str id="flashingMenu-desc">Se desmarcado, irá desativar as luzes intermitentes quando seleciona algo no Menu Principal, e outras serão abrandadas.</str>
 

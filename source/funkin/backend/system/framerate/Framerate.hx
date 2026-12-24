@@ -120,7 +120,7 @@ class Framerate extends Sprite {
 			alpha = 0;
 			return;
 		}
-		final targetAlpha:Float = debugMode > 0 ? 1 : 0;
+		final targetAlpha:Float = debugMode > 0 && Options.debugDisplay == 0 ? 1 : 0;
 		alpha = Math.abs(alpha - targetAlpha) < 0.005 ? targetAlpha : CoolUtil.fpsLerp(alpha, targetAlpha, 0.5);
 
 		final targetDebugAlpha:Float = debugMode > 1 ? 1 : 0;

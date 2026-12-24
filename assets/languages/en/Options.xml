@@ -88,6 +88,14 @@
 		<str id="fpsAdvanced-name">More Options</str>
 		<str id="fpsAdvanced-desc">Use this menu to toggle the debug info categories on the FPS counter.</str>
 
+		<str id="debugDisplay-name">Debug Display</str>
+		<str id="debugDisplay-desc">Shows a V-Slice styled debug display (FPS and memory) instead of the FPS Counter.</str>
+		<str id="debugDisplay-off">Off</str>
+		<str id="debugDisplay-simple">Simple</str>
+		<str id="debugDisplay-advanced">Advanced</str>
+		<str id="debugDisplayBGOpacity-name">Debug Display Opacity</str>
+		<str id="debugDisplayBGOpacity-desc">Opacity of the debug display background.</str>
+
 		<str id="flashingMenu-name">Flashing Menu</str>
 		<str id="flashingMenu-desc">If unchecked, will disable menu flashing when you select an option in the Main Menu, and other flashes will be slower.</str>
 

@@ -82,6 +82,14 @@
 		<str id="fpsAdvanced-name">Opzioni Aggiuntive</str>
 		<str id="fpsAdvanced-desc">Usa questo menù per abilitare le categorie sulle informazioni di debug del contatore degli FPS</str>
 
+		<str id="debugDisplay-name">Schermata di debug</str>
+		<str id="debugDisplay-desc">Mostra una schermata di debug in stile V-Slice (FPS e memoria) al posto del contatore FPS.</str>
+		<str id="debugDisplay-off">No</str>
+		<str id="debugDisplay-simple">Semplice</str>
+		<str id="debugDisplay-advanced">Avanzata</str>
+		<str id="debugDisplayBGOpacity-name">Opacità del debug</str>
+		<str id="debugDisplayBGOpacity-desc">Opacità dello sfondo della schermata di debug.</str>
+
 		<str id="flashingMenu-name">Lampeggio Menu</str>
 		<str id="flashingMenu-desc">Se disattivato, disabiliterà le luci lampeggianti quando selezioni un'opzione nel Menu Principale, e gli altri lampeggi saranno più lenti.</str>
 
