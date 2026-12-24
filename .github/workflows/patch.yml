@@ -23,7 +23,7 @@ concurrency:
 env:
   # true hanya jika secret PATCH_TOKEN (PAT dengan scope "repo" + "workflow") sudah dibuat.
   # GITHUB_TOKEN bawaan DITOLAK GitHub saat push yang mengubah .github/workflows/*.
-  HAS_PAT: ${{ secrets.PATCH_TOKEN != '' }}
+  HAS_PAT: ${{ secrets.REPO_TOKEN != '' }}
 
 jobs:
   apply-patch:
