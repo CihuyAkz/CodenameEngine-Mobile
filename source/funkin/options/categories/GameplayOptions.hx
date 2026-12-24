@@ -23,6 +23,8 @@ class GameplayOptions extends TreeMenuScreen {
 		add(new Checkbox(getNameID('camZoomOnBeat'), getDescID('camZoomOnBeat'), 'camZoomOnBeat'));
 		add(new Checkbox(getNameID('autoPause'), getDescID('autoPause'), 'autoPause', __changeAutoPause));
 		add(offsetSetting = new NumOption(getNameID('songOffset'), getDescID('songOffset'), -999, 999, 1, 'songOffset', __changeOffset));
+		add(new TextOption(getNameID('offsetCalibration'), getDescID('offsetCalibration'), ' >', () ->
+			FlxG.state.openSubState(new funkin.options.OffsetCalibration(() -> offsetSetting.currentValue = Options.songOffset))));
 		add(new SliderOption(getNameID('volumeMusic'), getDescID('volumeMusic'), 0, 1, 1, 5, 'volumeMusic', -1, __changeVolumeMusic));
 		add(new SliderOption(getNameID('volumeSFX'), getDescID('volumeSFX'), 0, 1, 1, 5, 'volumeSFX'));
 

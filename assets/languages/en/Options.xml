@@ -97,6 +97,8 @@
 		<str id="debugDisplayBGOpacity-desc">Opacity of the debug display background.</str>
 		<str id="debugDisplayScale-name">Debug Display Scale</str>
 		<str id="debugDisplayScale-desc">Size of the debug display (in percent).</str>
+		<str id="strumlineBackgroundOpacity-name">Strumline Background</str>
+		<str id="strumlineBackgroundOpacity-desc">Opacity of the dark background behind the strumlines.</str>
 
 		<str id="flashingMenu-name">Flashing Menu</str>
 		<str id="flashingMenu-desc">If unchecked, will disable menu flashing when you select an option in the Main Menu, and other flashes will be slower.</str>
@@ -175,6 +177,8 @@
 
 		<str id="songOffset-name">Song Offset</str>
 		<str id="songOffset-desc">Changes the offset that songs should start with.</str>
+		<str id="offsetCalibration-name">Calibrate Offset</str>
+		<str id="offsetCalibration-desc">Tap to the beat to set the song offset automatically.</str>
 
 		<group name="GameplayOptionsAdvanced" prefix="Advanced.">
 			<str id="windowSize-name">Window Size</str>

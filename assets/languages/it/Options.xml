@@ -91,6 +91,8 @@
 		<str id="debugDisplayBGOpacity-desc">Opacità dello sfondo della schermata di debug.</str>
 		<str id="debugDisplayScale-name">Scala del debug</str>
 		<str id="debugDisplayScale-desc">Dimensione della schermata di debug (in percentuale).</str>
+		<str id="strumlineBackgroundOpacity-name">Sfondo delle frecce</str>
+		<str id="strumlineBackgroundOpacity-desc">Opacità dello sfondo scuro dietro le frecce.</str>
 
 		<str id="flashingMenu-name">Lampeggio Menu</str>
 		<str id="flashingMenu-desc">Se disattivato, disabiliterà le luci lampeggianti quando selezioni un'opzione nel Menu Principale, e gli altri lampeggi saranno più lenti.</str>
@@ -168,6 +170,8 @@
 
 		<str id="songOffset-name">Scostamento Canzone</str>
 		<str id="songOffset-desc">Cambia lo scostamento (offset) con cui la canzone dovrebbe iniziare.</str>
+		<str id="offsetCalibration-name">Calibra offset</str>
+		<str id="offsetCalibration-desc">Tocca a ritmo per impostare l’offset automaticamente.</str>
 
 		<group name="GameplayOptionsAdvanced" prefix="Advanced.">
 			<str id="windowSize-name">Dimensioni Finestra</str>

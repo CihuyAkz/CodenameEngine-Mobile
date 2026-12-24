@@ -222,7 +222,45 @@ class StrumLine extends FlxTypedGroup<Strum> {
 		notes.update(elapsed);
 	}
 
+	/**
+	 * V-Slice styled strumline background, follows the strums.
+	 */
+	var background:FlxSprite = null;
+
+	function drawBackground() {
+		if (Options.strumlineBackgroundOpacity <= 0 || PlayState.instance == null) return;
+		// no full height column behind the mini opponent strums of the Arrows scheme
+		if (cpu && PlayState.instance.mobileArrows) return;
+
+		var left:Float = Math.POSITIVE_INFINITY;
+		var right:Float = Math.NEGATIVE_INFINITY;
+		var strumAlpha:Float = 0;
+		var scrollX:Float = 0;
+		for (strum in members) {
+			if (strum == null || !strum.exists || !strum.visible || strum.alpha <= 0) continue;
+			left = Math.min(left, strum.x);
+			right = Math.max(right, strum.x + strum.width);
+			strumAlpha = Math.max(strumAlpha, strum.alpha);
+			scrollX = strum.scrollFactor.x;
+		}
+		if (strumAlpha <= 0) return;
+
+		if (background == null)
+			background = new FlxSprite().makeGraphic(1, 1, 0xFF000000);
+
+		final pad:Float = 16;
+		// taller than the screen so HUD zooms don't show its edges
+		background.scale.set(right - left + pad * 2, FlxG.height * 1.4);
+		background.updateHitbox();
+		background.setPosition(left - pad, -FlxG.height * 0.2);
+		background.scrollFactor.set(scrollX, 0);
+		background.alpha = Options.strumlineBackgroundOpacity / 100 * strumAlpha;
+		background.cameras = cameras;
+		background.draw();
+	}
+
 	public override function draw() {
+		drawBackground();
 		super.draw();
 		notes.cameras = cameras;
 		if (notes.visible) notes.draw();
@@ -452,6 +490,7 @@ class StrumLine extends FlxTypedGroup<Strum> {
 	override function destroy() {
 		super.destroy();
 		vocals?.destroy();
+		background = flixel.util.FlxDestroyUtil.destroy(background);
 		if (startingPos != null) startingPos.put();
 		notes = FlxDestroyUtil.destroy(notes);
 	}

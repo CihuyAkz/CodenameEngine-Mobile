@@ -75,6 +75,7 @@ class Options
 	@:doNotSave public static inline final maxFrameRate:Int = 240;
 
 	public static var songOffset:Float = 0;
+	public static var strumlineBackgroundOpacity:Int = 0;
 	public static var framerate:Int = 120;
 	// 0 = off, 1 = adaptive, 2 = follow display, 3 = unlimited (no frame rate cap)
 	public static var framePacerMode:Int = 2;

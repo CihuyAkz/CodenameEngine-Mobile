@@ -84,6 +84,8 @@
 		<str id="debugDisplayBGOpacity-desc">Opacidade do fundo da tela de depuração.</str>
 		<str id="debugDisplayScale-name">Escala da depuração</str>
 		<str id="debugDisplayScale-desc">Tamanho da tela de depuração (em porcentagem).</str>
+		<str id="strumlineBackgroundOpacity-name">Fundo das setas</str>
+		<str id="strumlineBackgroundOpacity-desc">Opacidade do fundo escuro atrás das setas.</str>
 
 		<str id="flashingMenu-name">Luzes Intermitentes</str>
 		<str id="flashingMenu-desc">Se desmarcado, irá desativar as luzes intermitentes quando seleciona algo no Menu Principal, e outras serão abrandadas.</str>
@@ -142,6 +144,8 @@
 
 		<str id="songOffset-name">Atraso da Música</str>
 		<str id="songOffset-desc">Muda a posição da música relativamente às notas.</str>
+		<str id="offsetCalibration-name">Calibrar offset</str>
+		<str id="offsetCalibration-desc">Toque no ritmo para ajustar o offset automaticamente.</str>
 
 		<group name="GameplayOptionsAdvanced" prefix="Advanced.">
 			<str id="windowSize-name">Tamanho da Janela</str>
