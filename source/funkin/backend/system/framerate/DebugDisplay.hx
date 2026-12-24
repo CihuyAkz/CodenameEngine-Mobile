@@ -20,8 +20,8 @@ class DebugDisplay extends Sprite {
 	static inline var GRAPH_HEIGHT:Int = 25;
 
 	var mode:Int = 0;
-	var lastUpdate:Int = 0;
-	var times:Array<Int> = [];
+	var lastUpdate:Float = 0;
+	var times:Array<Float> = [];
 	var fpsPeak:Float = 0;
 	var gcMemPeak:Float = 0;
 	var taskMemPeak:Float = 0;
@@ -48,7 +48,7 @@ class DebugDisplay extends Sprite {
 		reposition();
 		background.alpha = Options.debugDisplayBGOpacity / 100;
 
-		final now:Int = openfl.Lib.getTimer();
+		final now:Float = openfl.Lib.getTimer();
 		times.push(now);
 		while (times[0] < now - 1000) times.shift();
 
